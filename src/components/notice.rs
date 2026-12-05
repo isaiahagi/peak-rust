@@ -1,7 +1,7 @@
-//! Messages that sit in the page: alerts.
+//! Messages that sit in the page: alerts and keycaps.
 
 use crate::geom::{vec2, Rect};
-use crate::render::{ellipsize, wrap, Icon, Weight};
+use crate::render::{ellipsize, measure, wrap, Icon, Weight};
 use crate::theme::Tone;
 use crate::ui::{Align, Ui};
 
@@ -77,6 +77,41 @@ impl<'t> Alert<'t> {
                 Align::Left,
             );
         }
+        rect
+    }
+}
+
+/// A keyboard key, for showing shortcuts.
+#[derive(Clone, Copy, Debug)]
+#[must_use = "call `show` to draw the key"]
+pub struct Kbd<'t> {
+    key: &'t str,
+}
+
+impl<'t> Kbd<'t> {
+    pub fn new(key: &'t str) -> Kbd<'t> {
+        Kbd { key }
+    }
+
+    pub fn show(self, ui: &mut Ui<'_>) -> Rect {
+        let theme = ui.theme().clone();
+        let width = (measure(self.key, 12.0, Weight::Medium) + 16.0)
+            .max(26.0)
+            .ceil();
+        let rect = ui.allocate(vec2(width, 26.0));
+        // The darker slab underneath gives the cap its depth.
+        ui.fill(rect, 7.0, theme.surface_hover);
+        let face = Rect::new(rect.x + 1.0, rect.y + 1.0, rect.w - 2.0, rect.h - 4.0);
+        ui.fill(face, 6.0, theme.surface_alt);
+        ui.stroke(rect, 7.0, 1.0, theme.border);
+        ui.text_in(
+            face,
+            self.key,
+            12.0,
+            Weight::Medium,
+            theme.text,
+            Align::Center,
+        );
         rect
     }
 }

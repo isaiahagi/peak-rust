@@ -698,3 +698,13 @@ fn alerts_grow_with_their_message() {
     assert!(long.h > short.h);
     assert_eq!(long.w, short.w);
 }
+
+#[test]
+fn keycaps_are_at_least_square() {
+    let mut rt = Runtime::default();
+    let ((a, b), _) = frame(&mut rt, |ui| {
+        (Kbd::new("K").show(ui), Kbd::new("Backspace").show(ui))
+    });
+    assert_eq!(a.w, 26.0);
+    assert!(b.w > a.w);
+}

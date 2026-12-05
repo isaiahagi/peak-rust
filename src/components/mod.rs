@@ -31,5 +31,5 @@ pub use controls::{Checkbox, Segmented, Slider, Toggle};
 pub use disclosure::Accordion;
 pub use display::{Avatar, Badge, ProgressBar, ProgressRing, Skeleton, Spinner, Toasts};
 pub use liquid::{Dock, LiquidTabs};
-pub use notice::Alert;
+pub use notice::{Alert, Kbd};
 pub use text_input::TextField;
