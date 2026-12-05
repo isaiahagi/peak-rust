@@ -256,7 +256,7 @@ impl Runtime {
         let dt = dt.clamp(0.0, 0.05);
         self.time += dt;
         while let Some(event) = self.queue.pop_front() {
-            let release = event == Event::PointerUp;
+            let release = matches!(event, Event::PointerUp | Event::PointerCancel);
             self.input.push(event);
             if release {
                 break;
@@ -265,6 +265,9 @@ impl Runtime {
         let memory = &mut self.memory;
         memory.frame += 1;
 
+        if self.input.cancelled {
+            memory.active = None;
+        }
         if self.input.pressed {
             memory.focus = None;
             memory.focus_visible = false;
@@ -293,6 +296,7 @@ impl Runtime {
 
         let had_input = self.input.pressed
             || self.input.released
+            || self.input.cancelled
             || self.input.scroll != 0.0
             || !self.input.edits.is_empty();
 

@@ -32,6 +32,9 @@ pub enum Event {
     PointerDown,
     PointerUp,
     PointerLeft,
+    /// The system took the pointer away (a scroll gesture, lost focus). Any
+    /// press in progress ends without a click.
+    PointerCancel,
     /// Positive scrolls content up (towards the end).
     Scroll(f32),
     Text(String),
@@ -58,6 +61,8 @@ pub struct Input {
     /// The primary button went up during this frame.
     pub released: bool,
     pub scroll: f32,
+    /// The press in progress was cancelled during this frame.
+    pub cancelled: bool,
     pub(crate) edits: Vec<Edit>,
     left: bool,
 }
@@ -82,6 +87,13 @@ impl Input {
             // Applied at the end of the frame so a tap that lifts and leaves
             // in the same frame still counts as a click.
             Event::PointerLeft => self.left = true,
+            Event::PointerCancel => {
+                self.down = false;
+                self.pressed = false;
+                self.released = false;
+                self.cancelled = true;
+                self.left = true;
+            }
             Event::Scroll(d) => self.scroll += d,
             Event::Text(t) => {
                 let t: String = t.chars().filter(|c| !c.is_control()).collect();
@@ -105,6 +117,7 @@ impl Input {
     pub(crate) fn end_frame(&mut self) {
         self.pressed = false;
         self.released = false;
+        self.cancelled = false;
         self.scroll = 0.0;
         self.edits.clear();
         if self.left {

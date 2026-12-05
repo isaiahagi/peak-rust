@@ -339,3 +339,17 @@ two"
     frame(&mut rt, |ui| field(ui, &mut line));
     assert_eq!(line, "one two");
 }
+
+#[test]
+fn a_cancelled_pointer_does_not_click() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| Button::new("Go").show(ui);
+    let (first, _) = frame(&mut rt, ui_fn);
+    press(&mut rt, first.rect.center());
+    assert!(frame(&mut rt, ui_fn).0.held);
+    rt.event(Event::PointerCancel);
+    let (cancelled, _) = frame(&mut rt, ui_fn);
+    assert!(!cancelled.held && !cancelled.clicked);
+    rt.event(Event::PointerUp);
+    assert!(!frame(&mut rt, ui_fn).0.clicked);
+}
