@@ -519,3 +519,20 @@ fn home_and_end_jump_to_the_ends_of_a_slider() {
     frame(&mut rt, |ui| slider(ui, &mut v));
     assert_eq!(v, 0.0);
 }
+
+#[test]
+fn disabled_switches_and_boxes_keep_their_value() {
+    let mut rt = Runtime::default();
+    let (mut a, mut b) = (false, true);
+    let build = |ui: &mut Ui<'_>, a: &mut bool, b: &mut bool| {
+        let t = Toggle::new(a).label("t").enabled(false).show(ui);
+        let c = Checkbox::new(b, "c").enabled(false).show(ui);
+        (t.rect.center(), c.rect.center())
+    };
+    let ((t, c), _) = frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    tap(&mut rt, t);
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    tap(&mut rt, c);
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    assert!(!a && b);
+}

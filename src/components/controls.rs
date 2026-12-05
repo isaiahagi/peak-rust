@@ -17,6 +17,19 @@ fn bit(on: bool) -> f32 {
     }
 }
 
+/// The response of a widget that is not accepting input.
+pub(super) fn inert(id: Id, rect: Rect) -> Response {
+    Response {
+        id,
+        rect,
+        hovered: false,
+        held: false,
+        clicked: false,
+        focused: false,
+        changed: false,
+    }
+}
+
 fn focus_ring(ui: &mut Ui<'_>, id: Id, rect: Rect, radius: f32) {
     if ui.focus_ring_visible(id) {
         let color = ui.theme().accent;
@@ -31,6 +44,7 @@ pub struct Toggle<'v> {
     value: &'v mut bool,
     label: Option<&'v str>,
     spread: bool,
+    enabled: bool,
 }
 
 impl<'v> Toggle<'v> {
@@ -39,11 +53,18 @@ impl<'v> Toggle<'v> {
             value,
             label: None,
             spread: false,
+            enabled: true,
         }
     }
 
     pub fn label(mut self, label: &'v str) -> Self {
         self.label = Some(label);
+        self
+    }
+
+    /// A disabled switch is dimmed and ignores input.
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
         self
     }
 
@@ -68,7 +89,12 @@ impl<'v> Toggle<'v> {
             (None, _) => W,
         };
         let rect = ui.allocate(vec2(width.ceil(), 32.0));
-        let mut response = ui.interact(id, rect);
+        let mut response = if self.enabled {
+            ui.interact(id, rect)
+        } else {
+            inert(id, rect)
+        };
+        let dim = if self.enabled { 1.0 } else { 0.4 };
         if response.clicked {
             *self.value = !*self.value;
             response.changed = true;
@@ -84,7 +110,7 @@ impl<'v> Toggle<'v> {
         let track = Rect::new(track_x, rect.center().y - H * 0.5, W, H);
         let t = on.clamp(0.0, 1.0);
         let off = theme.surface_hover;
-        ui.fill(track, H * 0.5, off.mix(theme.accent, t));
+        ui.fill(track, H * 0.5, off.mix(theme.accent, t).fade(dim));
         ui.stroke(track, H * 0.5, 1.0, theme.border);
 
         let knob_h = H - 6.0;
@@ -92,7 +118,8 @@ impl<'v> Toggle<'v> {
         let travel = W - 6.0 - knob_w;
         let knob = Rect::new(track.x + 3.0 + travel * on, track.y + 3.0, knob_w, knob_h);
         ui.shadow(knob, knob_h * 0.5, 2.0, 5.0, Color::BLACK.alpha(0.25));
-        ui.fill(knob, knob_h * 0.5, Color::WHITE.mix(theme.on_accent, t));
+        let knob_color = Color::WHITE.mix(theme.on_accent, t);
+        ui.fill(knob, knob_h * 0.5, knob_color.fade(dim));
         focus_ring(ui, id, track, H * 0.5);
 
         if let Some(label) = self.label {
@@ -106,7 +133,7 @@ impl<'v> Toggle<'v> {
                 label,
                 theme.font_size,
                 Weight::Regular,
-                theme.text,
+                theme.text.fade(dim),
                 Align::Left,
             );
         }
@@ -120,11 +147,22 @@ impl<'v> Toggle<'v> {
 pub struct Checkbox<'v> {
     value: &'v mut bool,
     label: &'v str,
+    enabled: bool,
 }
 
 impl<'v> Checkbox<'v> {
     pub fn new(value: &'v mut bool, label: &'v str) -> Checkbox<'v> {
-        Checkbox { value, label }
+        Checkbox {
+            value,
+            label,
+            enabled: true,
+        }
+    }
+
+    /// A disabled checkbox is dimmed and ignores input.
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
     }
 
     #[track_caller]
@@ -133,7 +171,12 @@ impl<'v> Checkbox<'v> {
         let theme = ui.theme().clone();
         let label_w = measure(self.label, theme.font_size, Weight::Regular);
         let rect = ui.allocate(vec2((22.0 + 10.0 + label_w).ceil(), 28.0));
-        let mut response = ui.interact(id, rect);
+        let mut response = if self.enabled {
+            ui.interact(id, rect)
+        } else {
+            inert(id, rect)
+        };
+        let dim = if self.enabled { 1.0 } else { 0.4 };
         if response.clicked {
             *self.value = !*self.value;
             response.changed = true;
@@ -144,11 +187,11 @@ impl<'v> Checkbox<'v> {
 
         let boxed = Rect::new(rect.x, rect.center().y - 11.0, 22.0, 22.0).shrink(held * 1.5);
         let t = on.clamp(0.0, 1.0);
-        ui.fill(boxed, 7.0, theme.surface_alt.mix(theme.accent, t));
+        ui.fill(boxed, 7.0, theme.surface_alt.mix(theme.accent, t).fade(dim));
         let edge = theme
             .text_faint
             .mix(theme.accent, hover.max(t).clamp(0.0, 1.0));
-        ui.stroke(boxed, 7.0, 1.5, edge);
+        ui.stroke(boxed, 7.0, 1.5, edge.fade(dim));
 
         if on > 0.02 {
             let p = |x: f32, y: f32| vec2(boxed.x + boxed.w * x, boxed.y + boxed.h * y);
@@ -163,7 +206,7 @@ impl<'v> Checkbox<'v> {
             ui.push(Shape::Path {
                 lines: vec![line],
                 width: 2.2,
-                color: theme.on_accent,
+                color: theme.on_accent.fade(dim),
             });
         }
         focus_ring(ui, id, boxed, 7.0);
@@ -172,7 +215,7 @@ impl<'v> Checkbox<'v> {
             self.label,
             theme.font_size,
             Weight::Regular,
-            theme.text,
+            theme.text.fade(dim),
             Align::Left,
         );
         response
