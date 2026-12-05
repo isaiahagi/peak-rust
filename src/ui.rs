@@ -95,6 +95,10 @@ struct Memory {
     focus: Option<Id>,
     focus_visible: bool,
     focus_order: Vec<Id>,
+    /// Overlay areas of the last frame and of the one being built. Widgets
+    /// underneath them must not react to the pointer.
+    blockers: Vec<Rect>,
+    next_blockers: Vec<Rect>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -268,6 +272,7 @@ impl Runtime {
         }
         let memory = &mut self.memory;
         memory.frame += 1;
+        memory.blockers = std::mem::take(&mut memory.next_blockers);
 
         if self.input.cancelled {
             memory.active = None;
@@ -761,9 +766,24 @@ impl<'a> Ui<'a> {
 
     fn pointer_over(&self, rect: Rect) -> bool {
         let clip = *self.clips.last().expect("screen clip");
-        self.input
-            .pointer
-            .is_some_and(|p| rect.contains(p) && clip.contains(p))
+        self.input.pointer.is_some_and(|p| {
+            rect.contains(p)
+                && clip.contains(p)
+                && !self.memory.blockers.iter().any(|b| b.contains(p))
+        })
+    }
+
+    /// Pointer interaction for something drawn above the page. It wins over
+    /// the widgets underneath, starting with the next frame.
+    pub(crate) fn overlay_sense(&mut self, id: Id, rect: Rect) -> Response {
+        self.memory.next_blockers.push(rect);
+        let blockers = std::mem::take(&mut self.memory.blockers);
+        let response = self.sense(id, rect);
+        self.memory.blockers = blockers;
+        if response.hovered {
+            self.cursor = CursorIcon::Pointer;
+        }
+        response
     }
 
     /// Hover, press, click and keyboard focus for a clickable area.

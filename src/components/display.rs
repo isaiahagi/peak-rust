@@ -365,6 +365,8 @@ struct Toast {
     message: String,
     tone: Tone,
     age: f32,
+    /// Keeps the identity stable while older toasts disappear.
+    serial: u64,
 }
 
 /// Keep one of these in your app state, [`push`](Toasts::push) messages into it
@@ -372,16 +374,19 @@ struct Toast {
 #[derive(Debug, Default)]
 pub struct Toasts {
     items: Vec<Toast>,
+    pushed: u64,
 }
 
 impl Toasts {
     const LIFETIME: f32 = 3.2;
 
     pub fn push(&mut self, message: impl Into<String>, tone: Tone) {
+        self.pushed += 1;
         self.items.push(Toast {
             message: message.into(),
             tone,
             age: 0.0,
+            serial: self.pushed,
         });
         if self.items.len() > 4 {
             self.items.remove(0);
@@ -412,6 +417,14 @@ impl Toasts {
             y += 52.0;
             if t <= 0.01 {
                 continue;
+            }
+            let hit = ui.keyed(("toast", toast.serial), |ui| {
+                let id = ui.id();
+                ui.overlay_sense(id, rect)
+            });
+            if hit.clicked {
+                // Skip ahead to the fade out.
+                toast.age = toast.age.max(Self::LIFETIME - 0.3);
             }
             let tint = theme.surface.alpha(0.78 * t);
             ui.push_overlay(Shape::Glass {

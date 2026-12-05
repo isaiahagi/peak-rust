@@ -561,3 +561,24 @@ fn max_length_limits_typing_and_pasting() {
     frame(&mut rt, |ui| field(ui, &mut text));
     assert_eq!(text, "abcde");
 }
+
+#[test]
+fn clicking_a_toast_dismisses_it_and_nothing_underneath() {
+    let mut rt = Runtime::default();
+    let mut toasts = Toasts::default();
+    toasts.push("Saved", Tone::Success);
+    let build = |ui: &mut Ui<'_>, toasts: &mut Toasts| {
+        let under = Button::new("under").full_width().show(ui);
+        toasts.show(ui);
+        under.clicked
+    };
+    for _ in 0..30 {
+        frame(&mut rt, |ui| build(ui, &mut toasts));
+    }
+    tap(&mut rt, vec2(200.0, 38.0));
+    assert!(!frame(&mut rt, |ui| build(ui, &mut toasts)).0);
+    for _ in 0..30 {
+        frame(&mut rt, |ui| build(ui, &mut toasts));
+    }
+    assert!(toasts.is_empty(), "gone well before its normal lifetime");
+}
