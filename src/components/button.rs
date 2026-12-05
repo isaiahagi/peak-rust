@@ -4,7 +4,7 @@ use super::display::spinner_shapes;
 use crate::anim::{ease, SpringKind};
 use crate::color::Color;
 use crate::geom::{vec2, Rect, Vec2};
-use crate::render::{measure, GlassStyle, Icon, Paint, Shape, Weight};
+use crate::render::{ellipsize, measure, GlassStyle, Icon, Paint, Shape, Weight};
 use crate::ui::{Align, Id, Response, Ui};
 
 /// Visual treatment of a button.
@@ -160,7 +160,7 @@ impl<'t> Button<'t> {
         let (height, font, padding) = self.size.metrics();
         let icon_side = font + 3.0;
         let leading = self.loading || self.icon.is_some();
-        let label = measure(self.text, font, Weight::Semibold);
+        let mut label = measure(self.text, font, Weight::Semibold);
         let mut content = label;
         if leading {
             content += icon_side + 8.0;
@@ -168,11 +168,17 @@ impl<'t> Button<'t> {
         if self.trailing.is_some() {
             content += icon_side + 8.0;
         }
+        let room = ui.available_width();
         let width = if self.full_width {
-            ui.available_width()
+            room
         } else {
-            (content + padding * 2.0).ceil()
+            (content + padding * 2.0).ceil().min(room.max(height))
         };
+        // Shorten the label rather than spill over the edges.
+        let icons = content - label;
+        let text = ellipsize(self.text, font, Weight::Semibold, width - icons - padding);
+        label = measure(&text, font, Weight::Semibold);
+        content = icons + label;
         let rect = ui.allocate(vec2(width, height));
         let radius = if self.pill {
             height * 0.5
@@ -201,7 +207,7 @@ impl<'t> Button<'t> {
         }
         ui.text_in(
             Rect::new(x, body.y, label, body.h),
-            self.text,
+            &text,
             font,
             Weight::Semibold,
             fg,

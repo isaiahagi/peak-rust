@@ -395,3 +395,11 @@ fn broken_numbers_do_not_spread() {
     });
     assert_eq!(value, 2.0);
 }
+
+#[test]
+fn long_button_labels_stay_on_screen() {
+    let mut rt = Runtime::default();
+    let label = "an extremely long button label ".repeat(6);
+    let (r, _) = frame(&mut rt, |ui| Button::new(&label).show(ui));
+    assert!(r.rect.right() <= 400.0, "{:?}", r.rect);
+}
