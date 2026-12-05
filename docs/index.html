@@ -143,6 +143,24 @@ toasts.show(ui);</code></pre>
         </div>
         <figure><canvas data-scene="6" tabindex="0" aria-label="Live demo: feedback components"></canvas></figure>
       </article>
+
+      <article>
+        <div class="text">
+          <h3><span>07</span> Choices and details</h3>
+          <p>Underline tabs, radio group, stepper, stepped slider, alert, accordion and keycaps.</p>
+          <pre><code>Tabs::new(&amp;mut page, &amp;["One", "Two"]).show(ui);
+RadioGroup::new(&amp;mut density, &amp;["Compact", "Roomy"])
+    .show(ui);
+Stepper::new(&amp;mut quantity, 0..=10).show(ui);
+
+Alert::new("Heads up", "Something to know.").show(ui);
+
+Accordion::new("Details").show(ui, &amp;mut open, |ui| {
+    ui.caption("Shown when open.");
+});</code></pre>
+        </div>
+        <figure><canvas data-scene="7" tabindex="0" aria-label="Live demo: tabs, choices and details"></canvas></figure>
+      </article>
     </section>
 
     <section id="start">
