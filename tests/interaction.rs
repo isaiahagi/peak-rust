@@ -547,3 +547,17 @@ fn stepped_sliders_snap() {
     frame(&mut rt, |ui| slider(ui, &mut v));
     assert!(v == 4.0 || v == 8.0, "{v}");
 }
+
+#[test]
+fn max_length_limits_typing_and_pasting() {
+    let mut rt = Runtime::default();
+    let mut text = String::new();
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).max_length(5).show(ui);
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Paste("abcdefgh".into()));
+    rt.event(Event::Text("z".into()));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(text, "abcde");
+}

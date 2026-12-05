@@ -61,6 +61,8 @@ pub(super) struct Rules {
     pub multiline: bool,
     /// The text must never leave the field, as in a password.
     pub secret: bool,
+    /// Longest text the user can enter, in characters.
+    pub max_chars: Option<usize>,
 }
 
 /// The selected character range, if the anchor and caret differ.
@@ -169,7 +171,14 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> 
                 None
             }
         };
-        if let Some(typed) = typed {
+        if let Some(mut typed) = typed {
+            if let Some(max) = rules.max_chars {
+                let kept = text.chars().count() - (here.1 - here.0);
+                typed = typed.chars().take(max.saturating_sub(kept)).collect();
+                if typed.is_empty() && here.0 == here.1 {
+                    continue;
+                }
+            }
             replace(text, here, &typed, &mut caret);
             anchor = None;
             out.changed = true;
@@ -254,6 +263,7 @@ pub struct TextField<'v> {
     icon: Option<Icon>,
     password: bool,
     width: Option<f32>,
+    max_chars: Option<usize>,
 }
 
 impl<'v> TextField<'v> {
@@ -264,6 +274,7 @@ impl<'v> TextField<'v> {
             icon: None,
             password: false,
             width: None,
+            max_chars: None,
         }
     }
 
@@ -280,6 +291,12 @@ impl<'v> TextField<'v> {
     /// Show bullets instead of the characters.
     pub fn password(mut self) -> Self {
         self.password = true;
+        self
+    }
+
+    /// Stop accepting input after `max` characters.
+    pub fn max_length(mut self, max: usize) -> Self {
+        self.max_chars = Some(max);
         self
     }
 
@@ -321,6 +338,7 @@ impl<'v> TextField<'v> {
         if focused {
             let rules = Rules {
                 secret: password,
+                max_chars: self.max_chars,
                 ..Rules::default()
             };
             let result = edit(ui, id, self.text, rules);
