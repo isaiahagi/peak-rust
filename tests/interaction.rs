@@ -382,3 +382,16 @@ fn escape_releases_focus() {
     frame(&mut rt, |ui| field(ui, &mut text));
     assert!(text.is_empty());
 }
+
+#[test]
+fn broken_numbers_do_not_spread() {
+    let mut rt = Runtime::default();
+    let mut value = f32::NAN;
+    frame(&mut rt, |ui| {
+        Slider::new(&mut value, 2.0..=4.0).show(ui);
+        ProgressBar::new(f32::NAN).show(ui);
+        ProgressRing::new(f32::INFINITY).show(ui);
+        VoiceWave::new(f32::NAN).show(ui);
+    });
+    assert_eq!(value, 2.0);
+}

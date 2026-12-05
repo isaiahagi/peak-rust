@@ -3,7 +3,7 @@
 
 use super::display::spinner_shapes;
 use super::text_input::{byte_at, caret_for_x, caret_visible, edit, track_focus, Rules};
-use super::{ButtonStyle, IconButton};
+use super::{unit, ButtonStyle, IconButton};
 use crate::anim::SpringKind;
 use crate::color::Color;
 use crate::geom::{vec2, Rect, Vec2};
@@ -48,7 +48,7 @@ impl Orb {
 
     /// Loudness or intensity in `0.0..=1.0`. The orb swells with it.
     pub fn level(mut self, level: f32) -> Self {
-        self.level = level.clamp(0.0, 1.0);
+        self.level = unit(level);
         self
     }
 
@@ -198,7 +198,7 @@ impl VoiceWave {
     /// `level` is the current loudness in `0.0..=1.0`.
     pub fn new(level: f32) -> VoiceWave {
         VoiceWave {
-            level: level.clamp(0.0, 1.0),
+            level: unit(level),
             bars: 24,
         }
     }

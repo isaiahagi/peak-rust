@@ -9,6 +9,15 @@ mod display;
 mod liquid;
 mod text_input;
 
+/// Clamp to `0.0..=1.0`, treating NaN as zero.
+fn unit(v: f32) -> f32 {
+    if v.is_nan() {
+        0.0
+    } else {
+        v.clamp(0.0, 1.0)
+    }
+}
+
 pub use ai::{
     AgentStep, AgentSteps, ChatBubble, CodeBlock, Orb, PromptBar, PromptResponse, Status,
     Suggestions, Thinking, ToolCall, TypingDots, VoiceWave,

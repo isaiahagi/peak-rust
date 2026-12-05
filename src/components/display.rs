@@ -1,5 +1,6 @@
 //! Badges, avatars, progress, loading placeholders and toasts.
 
+use super::unit;
 use crate::anim::{ease, SpringKind};
 use crate::color::Color;
 use crate::geom::{vec2, Rect, Vec2};
@@ -153,7 +154,7 @@ impl ProgressBar {
     /// `value` in `0.0..=1.0`.
     pub fn new(value: f32) -> ProgressBar {
         ProgressBar {
-            value: Some(value.clamp(0.0, 1.0)),
+            value: Some(unit(value)),
             tone: Tone::Accent,
         }
     }
@@ -214,7 +215,7 @@ pub struct ProgressRing {
 impl ProgressRing {
     pub fn new(value: f32) -> ProgressRing {
         ProgressRing {
-            value: value.clamp(0.0, 1.0),
+            value: unit(value),
             side: 52.0,
         }
     }

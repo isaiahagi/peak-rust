@@ -213,6 +213,9 @@ impl<'v> Slider<'v> {
         let (lo, hi) = (*self.range.start(), *self.range.end());
         let span = hi - lo;
         let travel = (rect.w - KNOB).max(1.0);
+        if !self.value.is_finite() {
+            *self.value = lo.min(hi);
+        }
         let before = *self.value;
         if response.held || (response.hovered && ui.input().pressed) {
             if let Some(p) = ui.input().pointer {
