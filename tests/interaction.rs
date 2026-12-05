@@ -660,3 +660,27 @@ fn stepper_counts_within_its_range() {
     frame(&mut rt, |ui| stepper(ui, &mut n));
     assert_eq!(n, 1);
 }
+
+#[test]
+fn accordion_opens_and_only_then_builds_its_body() {
+    let mut rt = Runtime::default();
+    let mut open = false;
+    let mut builds = 0;
+    let build = |ui: &mut Ui<'_>, open: &mut bool, builds: &mut u32| {
+        Accordion::new("More")
+            .show(ui, open, |ui| {
+                *builds += 1;
+                ui.label("inside");
+            })
+            .rect
+    };
+    let (closed, _) = frame(&mut rt, |ui| build(ui, &mut open, &mut builds));
+    assert_eq!(builds, 0);
+    tap(&mut rt, closed.center());
+    for _ in 0..40 {
+        frame(&mut rt, |ui| build(ui, &mut open, &mut builds));
+    }
+    let (opened, _) = frame(&mut rt, |ui| build(ui, &mut open, &mut builds));
+    assert!(open && builds > 0);
+    assert!(opened.h > closed.h + 20.0, "{opened:?}");
+}

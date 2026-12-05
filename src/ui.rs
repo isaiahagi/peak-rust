@@ -606,6 +606,22 @@ impl<'a> Ui<'a> {
         self.nested(layout, f).0
     }
 
+    /// Like [`Ui::at`], also reporting the height the content used.
+    pub(crate) fn at_measured<R>(
+        &mut self,
+        area: Rect,
+        f: impl FnOnce(&mut Ui<'a>) -> R,
+    ) -> (R, f32) {
+        let layout = Layout::new(
+            area,
+            Direction::Column,
+            self.theme.gap,
+            self.theme.control_height,
+        );
+        let (out, size) = self.nested(layout, f);
+        (out, size.y)
+    }
+
     /// A row inside an explicit rectangle, items centered in its height.
     pub fn row_at<R>(&mut self, area: Rect, f: impl FnOnce(&mut Ui<'a>) -> R) -> R {
         let layout = Layout::new(area, Direction::Row, self.theme.gap, area.h);
