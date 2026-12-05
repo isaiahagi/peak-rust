@@ -27,6 +27,30 @@ impl Color {
         Color::rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
     }
 
+    /// Parse `RGB`, `RRGGBB` or `RRGGBBAA`, with or without a leading `#`.
+    pub fn parse(text: &str) -> Option<Color> {
+        let hex = text.strip_prefix('#').unwrap_or(text);
+        if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let digits = |from: usize, len: usize| u8::from_str_radix(&hex[from..from + len], 16).ok();
+        match hex.len() {
+            3 => Some(Color::rgb(
+                digits(0, 1)? * 17,
+                digits(1, 1)? * 17,
+                digits(2, 1)? * 17,
+            )),
+            6 => Some(Color::rgb(digits(0, 2)?, digits(2, 2)?, digits(4, 2)?)),
+            8 => Some(Color::rgba(
+                digits(0, 2)?,
+                digits(2, 2)?,
+                digits(4, 2)?,
+                digits(6, 2)?,
+            )),
+            _ => None,
+        }
+    }
+
     /// Replace the alpha with `a` in `0.0..=1.0`.
     pub fn alpha(self, a: f32) -> Color {
         Color {
@@ -63,5 +87,20 @@ impl Color {
     /// Perceived brightness in `0.0..=1.0`.
     pub fn luminance(self) -> f32 {
         (0.2126 * self.r as f32 + 0.7152 * self.g as f32 + 0.0722 * self.b as f32) / 255.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_the_common_hex_forms() {
+        assert_eq!(Color::parse("#fff"), Some(Color::WHITE));
+        assert_eq!(Color::parse("FF6A3D"), Some(Color::hex(0xFF6A3D)));
+        assert_eq!(Color::parse("#00000080"), Some(Color::rgba(0, 0, 0, 128)));
+        for bad in ["", "#12", "#ggg", "+1f", "#1234567", "é1"] {
+            assert_eq!(Color::parse(bad), None, "{bad:?}");
+        }
     }
 }
