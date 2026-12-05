@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>peak-rust: a UI component library for Rust</title>
+  <meta name="description" content="Liquid glass, smooth buttons, rounded corners and AI components for native Rust apps. Black and white by default.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="26" height="26">peak-rust</a>
+    <nav>
+      <a href="#components">Components</a>
+      <a href="#start">Quick start</a>
+      <a href="https://github.com/isaiahagi/peak-rust">GitHub</a>
+      <button id="motion" type="button">Pause motion</button>
+      <button id="theme" type="button">Light</button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <h1>Native UI for Rust.<br>Black, white and smooth.</h1>
+      <p class="lede">Liquid glass, springy buttons, continuous rounded corners and the pieces an AI app needs. One crate, its own renderer, no browser engine in your app.</p>
+      <div class="actions">
+        <a class="button solid" href="#components">See the components</a>
+        <a class="button" href="https://github.com/isaiahagi/peak-rust">Source on GitHub</a>
+      </div>
+      <figure class="stage">
+        <canvas data-scene="0" tabindex="0" aria-label="Live demo: a glass card, buttons and a dock"></canvas>
+        <figcaption>Live. This is the Rust library compiled to WebAssembly, drawing every pixel.</figcaption>
+      </figure>
+      <noscript><p class="notice">The live demos need JavaScript and WebAssembly. Screenshots are in the <code>screenshots</code> folder.</p></noscript>
+      <p class="notice" id="error" hidden></p>
+    </section>
+
+    <section id="components">
+      <h2>Components</h2>
+      <p class="sub">Every panel below is interactive. Click, drag, type. Press Esc to leave a panel with the keyboard.</p>
+
+      <article>
+        <div class="text">
+          <h3><span>01</span> Buttons</h3>
+          <p>Lift on hover, squish on press, ripple from the pointer. Primary, shine, secondary, outline, ghost, danger and glass.</p>
+          <pre><code>if Button::new("Deploy")
+    .shine()
+    .pill()
+    .icon(Icon::Bolt)
+    .show(ui)
+    .clicked
+{
+    deploy();
+}</code></pre>
+        </div>
+        <figure><canvas data-scene="1" tabindex="0" aria-label="Live demo: button variants"></canvas></figure>
+      </article>
+
+      <article>
+        <div class="text">
+          <h3><span>02</span> Controls and inputs</h3>
+          <p>Toggle, checkbox, slider, segmented control and text field. Bind them straight to your own values.</p>
+          <pre><code>Toggle::new(&amp;mut wifi).label("Wi-Fi").show(ui);
+Checkbox::new(&amp;mut agree, "I agree").show(ui);
+Slider::new(&amp;mut volume, 0.0..=1.0).show(ui);
+Segmented::new(&amp;mut plan, &amp;["Free", "Pro"]).show(ui);
+TextField::new(&amp;mut name)
+    .placeholder("Project name")
+    .show(ui);</code></pre>
+        </div>
+        <figure><canvas data-scene="2" tabindex="0" aria-label="Live demo: form controls"></canvas></figure>
+      </article>
+
+      <article>
+        <div class="text">
+          <h3><span>03</span> Liquid glass</h3>
+          <p>Real backdrop blur, rim refraction and specular light. Blobs melt together when they touch. Drag the round lens.</p>
+          <pre><code>ui.glass(rect, 32.0, GlassStyle::liquid());
+
+// Two drops that merge
+ui.liquid(
+    vec![(a, 46.0), (b, 64.0)],
+    46.0,
+    GlassStyle::clear(),
+);
+
+LiquidTabs::new(&amp;mut tab, &amp;["Today", "Library"])
+    .show(ui);</code></pre>
+        </div>
+        <figure><canvas data-scene="3" tabindex="0" aria-label="Live demo: liquid glass"></canvas></figure>
+      </article>
+
+      <article>
+        <div class="text">
+          <h3><span>04</span> AI chat</h3>
+          <p>A prompt bar that grows with its text, chat bubbles, streaming replies and suggestion chips. The replies here are scripted.</p>
+          <pre><code>let sent = PromptBar::new(&amp;mut draft)
+    .model("your-model")
+    .busy(streaming)
+    .show(ui);
+
+if let Some(prompt) = sent.submitted {
+    ask_model(prompt);
+}
+
+ChatBubble::assistant(&amp;reply)
+    .streaming(chars_so_far)
+    .show(ui);</code></pre>
+        </div>
+        <figure><canvas data-scene="4" data-wheel tabindex="0" aria-label="Live demo: chat interface"></canvas></figure>
+      </article>
+
+      <article>
+        <div class="text">
+          <h3><span>05</span> Agent at work</h3>
+          <p>Orb, thinking line, voice wave, step timeline, tool call card, code block and token ring.</p>
+          <pre><code>Thinking::new("Working on it").elapsed(6.0).show(ui);
+
+AgentSteps::new(&amp;[
+    AgentStep::new("Read", "src/", Status::Done),
+    AgentStep::new("Patch", "ui.rs", Status::Running),
+])
+.show(ui);
+
+ToolCall::new("cargo", "test")
+    .status(Status::Running)
+    .show(ui, &amp;mut open);</code></pre>
+        </div>
+        <figure><canvas data-scene="5" tabindex="0" aria-label="Live demo: agent working states"></canvas></figure>
+      </article>
+
+      <article>
+        <div class="text">
+          <h3><span>06</span> Feedback</h3>
+          <p>Badges, avatars, spinners, progress, skeletons and toasts. Tones read by shape and weight, without color.</p>
+          <pre><code>Badge::new("Stable").tone(Tone::Success).dot().show(ui);
+ProgressBar::new(0.68).show(ui);
+Skeleton::new(240.0, 14.0).show(ui);
+
+toasts.push("Changes saved", Tone::Success);
+toasts.show(ui);</code></pre>
+        </div>
+        <figure><canvas data-scene="6" tabindex="0" aria-label="Live demo: feedback components"></canvas></figure>
+      </article>
+    </section>
+
+    <section id="start">
+      <h2>Quick start</h2>
+      <div class="columns">
+        <div>
+          <p>Add the crate from GitHub:</p>
+          <pre><code>[dependencies]
+peak-rust = { git = "https://github.com/isaiahagi/peak-rust" }</code></pre>
+          <p>Or run the gallery from a clone:</p>
+          <pre><code>cargo run --release --example gallery</code></pre>
+        </div>
+        <div>
+          <p>A whole app:</p>
+          <pre><code>use peak_rust::prelude::*;
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut count = 0;
+    peak_rust::run(WindowOptions::new("Hello"), move |ui| {
+        ui.title("Hello");
+        let label = format!("Clicked {count} times");
+        if Button::new(&amp;label).pill().show(ui).clicked {
+            count += 1;
+        }
+    })
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <dl>
+        <div><dt>Renderer</dt><dd>Anti-aliased signed distance fields on the CPU. Large glass surfaces are shaded on several threads natively.</dd></div>
+        <div><dt>Idle cost</dt><dd>If a frame's draw list matches the last one, nothing is rasterized. With nothing animating, the window sleeps.</dd></div>
+        <div><dt>Dependencies</dt><dd>fontdue for text. winit, softbuffer and arboard for the optional desktop window.</dd></div>
+        <div><dt>Not yet</dt><dd>No screen reader support, IME composition or right-to-left text. Version 0.1: expect the API to change.</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>peak-rust is MIT licensed. Made by <a href="https://x.com/IsaiahSrc">Isaiah</a>. Ships the Inter typeface under the SIL Open Font License.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

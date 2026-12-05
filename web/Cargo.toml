@@ -1,0 +1,13 @@
+[package]
+name = "peak-rust-web"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "WebAssembly build of the peak-rust showcase."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+peak-rust = { path = "..", default-features = false }

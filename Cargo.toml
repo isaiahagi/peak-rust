@@ -1,10 +1,53 @@
+[workspace]
+members = [".", "web"]
+default-members = ["."]
+resolver = "2"
+
 [package]
-name = "live-ui"
+name = "peak-rust"
 version = "0.1.0"
 edition = "2021"
-description = "A lightweight, modern UI component library for Rust."
+description = "A lightweight, modern UI component library for Rust: liquid glass, smooth animated buttons and AI-style components."
 license = "MIT"
-repository = "https://github.com/isaiahagi/live-ui"
+repository = "https://github.com/isaiahagi/peak-rust"
 readme = "README.md"
+keywords = ["ui", "gui", "components", "liquid-glass", "ai"]
+categories = ["gui"]
+exclude = ["docs/", "web/", ".github/"]
+
+[features]
+default = ["window"]
+## Native desktop window runner (winit + softbuffer + clipboard).
+window = ["dep:winit", "dep:softbuffer", "dep:arboard"]
 
 [dependencies]
+fontdue = "0.9"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+winit = { version = "0.30", optional = true }
+softbuffer = { version = "0.4", optional = true }
+arboard = { version = "3", default-features = false, optional = true }
+
+[dev-dependencies]
+png = "0.17"
+
+[[example]]
+name = "gallery"
+required-features = ["window"]
+
+[[example]]
+name = "hello"
+required-features = ["window"]
+
+[[example]]
+name = "ai_chat"
+required-features = ["window"]
+
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

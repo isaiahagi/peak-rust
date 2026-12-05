@@ -1,0 +1,289 @@
+//! Drive the runtime headlessly: feed events, check what the widgets report.
+
+#[path = "../examples/gallery/app.rs"]
+mod app;
+
+use peak_rust::prelude::*;
+
+const DT: f32 = 1.0 / 60.0;
+
+fn frame<R>(rt: &mut Runtime, build: impl FnOnce(&mut Ui<'_>) -> R) -> (R, FrameOutput) {
+    let mut result = None;
+    let out = rt.frame(400.0, 300.0, 1.0, DT, |ui| result = Some(build(ui)));
+    (result.expect("build ran"), out)
+}
+
+fn tap(rt: &mut Runtime, at: Vec2) {
+    rt.event(Event::PointerMoved(at));
+    rt.event(Event::PointerDown);
+    rt.event(Event::PointerUp);
+}
+
+fn press(rt: &mut Runtime, at: Vec2) {
+    rt.event(Event::PointerMoved(at));
+    rt.event(Event::PointerDown);
+}
+
+#[test]
+fn button_reports_one_click() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| Button::new("Go").show(ui);
+    let (first, _) = frame(&mut rt, ui_fn);
+    assert!(!first.clicked);
+
+    press(&mut rt, first.rect.center());
+    let (held, _) = frame(&mut rt, ui_fn);
+    assert!(held.held && !held.clicked);
+
+    rt.event(Event::PointerUp);
+    let (released, _) = frame(&mut rt, ui_fn);
+    assert!(released.clicked);
+    let (after, _) = frame(&mut rt, ui_fn);
+    assert!(!after.clicked);
+}
+
+#[test]
+fn releasing_outside_cancels_the_click() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| Button::new("Go").show(ui);
+    let (first, _) = frame(&mut rt, ui_fn);
+    press(&mut rt, first.rect.center());
+    frame(&mut rt, ui_fn);
+    rt.event(Event::PointerMoved(vec2(390.0, 290.0)));
+    rt.event(Event::PointerUp);
+    assert!(!frame(&mut rt, ui_fn).0.clicked);
+}
+
+#[test]
+fn quick_tap_that_leaves_in_the_same_frame_still_clicks() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| Button::new("Go").show(ui);
+    let (first, _) = frame(&mut rt, ui_fn);
+    tap(&mut rt, first.rect.center());
+    rt.event(Event::PointerLeft);
+    assert!(frame(&mut rt, ui_fn).0.clicked);
+}
+
+#[test]
+fn two_clicks_between_frames_are_both_delivered() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| {
+        let a = Button::new("A").show(ui);
+        let b = Button::new("B").show(ui);
+        (a, b)
+    };
+    let ((a, b), _) = frame(&mut rt, ui_fn);
+    tap(&mut rt, a.rect.center());
+    tap(&mut rt, b.rect.center());
+    let ((a, b), out) = frame(&mut rt, ui_fn);
+    assert!(a.clicked && !b.clicked);
+    assert!(
+        out.animating,
+        "asks for the frame that handles the second click"
+    );
+    let ((a, b), _) = frame(&mut rt, ui_fn);
+    assert!(!a.clicked && b.clicked);
+}
+
+#[test]
+fn disabled_and_loading_buttons_ignore_clicks() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| {
+        let a = Button::new("A").enabled(false).show(ui);
+        let b = Button::new("B").loading(true).show(ui);
+        (a, b)
+    };
+    let ((a, b), _) = frame(&mut rt, ui_fn);
+    tap(&mut rt, a.rect.center());
+    assert!(!frame(&mut rt, ui_fn).0 .0.clicked);
+    tap(&mut rt, b.rect.center());
+    assert!(!frame(&mut rt, ui_fn).0 .1.clicked);
+}
+
+#[test]
+fn keyboard_focus_activates_buttons() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| {
+        let a = Button::new("A").show(ui).clicked;
+        let b = Button::new("B").show(ui).clicked;
+        (a, b)
+    };
+    frame(&mut rt, ui_fn);
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, ui_fn);
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, ui_fn);
+    rt.event(Event::Key(Key::Enter));
+    assert_eq!(frame(&mut rt, ui_fn).0, (false, true));
+}
+
+#[test]
+fn toggle_and_checkbox_flip_their_value() {
+    let mut rt = Runtime::default();
+    let (mut a, mut b) = (false, true);
+    let build = |ui: &mut Ui<'_>, a: &mut bool, b: &mut bool| {
+        let t = Toggle::new(a).label("t").show(ui);
+        let c = Checkbox::new(b, "c").show(ui);
+        (t.rect.center(), c.rect.center())
+    };
+    let ((t, c), _) = frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    tap(&mut rt, t);
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    tap(&mut rt, c);
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    assert!(a);
+    assert!(!b);
+}
+
+#[test]
+fn slider_follows_a_drag_and_stays_in_range() {
+    let mut rt = Runtime::default();
+    let mut value = 0.0;
+    let show = |ui: &mut Ui<'_>, v: &mut f32| Slider::new(v, 0.0..=10.0).show(ui).rect;
+    let (rect, _) = frame(&mut rt, |ui| show(ui, &mut value));
+    press(&mut rt, rect.center());
+    frame(&mut rt, |ui| show(ui, &mut value));
+    assert!((value - 5.0).abs() < 0.01, "{value}");
+    rt.event(Event::PointerMoved(vec2(5000.0, rect.center().y)));
+    frame(&mut rt, |ui| show(ui, &mut value));
+    assert_eq!(value, 10.0);
+}
+
+#[test]
+fn text_field_edits_unicode_safely() {
+    let mut rt = Runtime::default();
+    let mut text = String::new();
+    let show = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    let (r, _) = frame(&mut rt, |ui| show(ui, &mut text));
+    tap(&mut rt, r.rect.center());
+    frame(&mut rt, |ui| show(ui, &mut text));
+
+    rt.event(Event::Text("héllo 🦀".into()));
+    frame(&mut rt, |ui| show(ui, &mut text));
+    assert_eq!(text, "héllo 🦀");
+
+    rt.event(Event::Key(Key::Backspace));
+    rt.event(Event::Key(Key::Home));
+    rt.event(Event::Key(Key::Right));
+    rt.event(Event::Key(Key::Delete));
+    rt.event(Event::Key(Key::Enter));
+    let (r, _) = frame(&mut rt, |ui| show(ui, &mut text));
+    assert_eq!(text, "hllo ");
+    assert!(r.clicked, "Enter is reported");
+
+    rt.event(Event::Key(Key::SelectAll));
+    rt.event(Event::Key(Key::Cut));
+    let (_, out) = frame(&mut rt, |ui| show(ui, &mut text));
+    assert!(text.is_empty());
+    assert_eq!(out.copied.as_deref(), Some("hllo "));
+}
+
+#[test]
+fn prompt_bar_sends_on_enter_and_clears() {
+    let mut rt = Runtime::default();
+    let mut draft = String::new();
+    let show = |ui: &mut Ui<'_>, d: &mut String| PromptBar::new(d).show(ui);
+    frame(&mut rt, |ui| show(ui, &mut draft));
+    tap(&mut rt, vec2(100.0, 40.0));
+    frame(&mut rt, |ui| show(ui, &mut draft));
+
+    rt.event(Event::Text("line one".into()));
+    rt.event(Event::Key(Key::NewLine));
+    rt.event(Event::Text("line two".into()));
+    let (r, _) = frame(&mut rt, |ui| show(ui, &mut draft));
+    assert_eq!(r.submitted, None);
+    assert_eq!(draft, "line one\nline two");
+
+    rt.event(Event::Key(Key::Enter));
+    let (r, _) = frame(&mut rt, |ui| show(ui, &mut draft));
+    assert_eq!(r.submitted.as_deref(), Some("line one\nline two"));
+    assert!(draft.is_empty());
+}
+
+#[test]
+fn idle_interfaces_do_not_redraw() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| {
+        ui.card(|ui| {
+            Button::new("Still").show(ui);
+        });
+    };
+    assert!(frame(&mut rt, ui_fn).1.redrawn);
+    let (_, second) = frame(&mut rt, ui_fn);
+    assert!(!second.redrawn, "nothing changed");
+    assert!(!second.animating, "the window may sleep");
+}
+
+#[test]
+fn animations_settle() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| Button::new("Go").show(ui).rect;
+    let (rect, _) = frame(&mut rt, ui_fn);
+    rt.event(Event::PointerMoved(rect.center()));
+    assert!(frame(&mut rt, ui_fn).1.animating);
+    let mut last = FrameOutput::default();
+    for _ in 0..240 {
+        last = frame(&mut rt, ui_fn).1;
+    }
+    assert!(!last.animating);
+}
+
+#[test]
+fn state_of_removed_widgets_is_freed() {
+    let mut rt = Runtime::default();
+    frame(&mut rt, |ui| {
+        for i in 0..50 {
+            ui.keyed(i, |ui| Button::new("x").show(ui));
+        }
+    });
+    assert!(rt.retained_states() >= 50);
+    frame(&mut rt, |_| {});
+    assert_eq!(rt.retained_states(), 0);
+}
+
+#[test]
+fn scroll_moves_content_and_clips_input() {
+    let mut rt = Runtime::default();
+    let ui_fn = |ui: &mut Ui<'_>| {
+        ui.scroll(100.0, false, |ui| {
+            let mut rects = Vec::new();
+            for i in 0..10 {
+                ui.keyed(i, |ui| rects.push(Button::new("row").show(ui)));
+            }
+            rects
+        })
+    };
+    frame(&mut rt, ui_fn);
+    let (before, _) = frame(&mut rt, ui_fn);
+    rt.event(Event::PointerMoved(before[0].rect.center()));
+    rt.event(Event::Scroll(60.0));
+    let (after, _) = frame(&mut rt, ui_fn);
+    assert!((before[0].rect.y - after[0].rect.y - 60.0).abs() < 0.5);
+
+    // A row scrolled out of view cannot be clicked.
+    let hidden = after[9].rect.center();
+    tap(&mut rt, hidden);
+    assert!(!frame(&mut rt, ui_fn).0[9].clicked);
+}
+
+#[test]
+fn every_scene_renders_at_common_sizes() {
+    for (w, h, scale) in [(320.0, 640.0, 1.0), (900.0, 700.0, 1.5), (1.0, 1.0, 1.0)] {
+        for theme in [Theme::dark(), Theme::light()] {
+            let mut rt = Runtime::new(theme);
+            let mut showcase = app::Showcase::default();
+            showcase.pose(app::CHAT);
+            for scene in 0..app::SCENES.len() {
+                for _ in 0..3 {
+                    rt.frame(w, h, scale, DT, |ui| {
+                        let screen = ui.screen();
+                        showcase.scene(ui, scene, screen);
+                    });
+                }
+                let canvas = rt.canvas();
+                assert_eq!(canvas.width(), (w * scale).round() as usize);
+                assert_eq!(canvas.pixels().len(), canvas.width() * canvas.height() * 4);
+            }
+        }
+    }
+}
