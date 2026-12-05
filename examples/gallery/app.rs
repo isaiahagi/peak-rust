@@ -4,8 +4,8 @@
 use peak_rust::prelude::*;
 use peak_rust::render::measure;
 
-pub const SCENES: [&str; 7] = [
-    "Home", "Buttons", "Controls", "Liquid", "Chat", "Agent", "Feedback",
+pub const SCENES: [&str; 8] = [
+    "Home", "Buttons", "Controls", "Liquid", "Chat", "Agent", "Feedback", "More",
 ];
 
 pub const HOME: usize = 0;
@@ -56,6 +56,12 @@ pub struct Showcase {
     // feedback
     toasts: Toasts,
     progress: f32,
+    // more
+    page: usize,
+    density: usize,
+    quantity: i64,
+    details_open: bool,
+    brightness: f32,
 }
 
 impl Default for Showcase {
@@ -93,6 +99,11 @@ impl Default for Showcase {
             level: 0.5,
             toasts: Toasts::default(),
             progress: 0.68,
+            page: 0,
+            density: 1,
+            quantity: 3,
+            details_open: true,
+            brightness: 60.0,
         }
     }
 }
@@ -123,6 +134,7 @@ impl Showcase {
                         1 => self.buttons(ui),
                         2 => self.controls(ui),
                         5 => self.agent(ui),
+                        7 => self.more(ui),
                         _ => self.feedback(ui),
                     }
                     ui.available().y - inner.y + pad
@@ -668,6 +680,49 @@ impl Showcase {
             });
         });
         self.toasts.show(ui);
+    }
+
+    fn more(&mut self, ui: &mut Ui<'_>) {
+        ui.centered(520.0, |ui| {
+            let w = ui.available_width();
+            ui.column(w, |ui| {
+                Tabs::new(&mut self.page, &["Choices", "Details", "Shortcuts"]).show(ui);
+                section(ui, "Radio group and stepper");
+                RadioGroup::new(&mut self.density, &["Compact", "Comfortable", "Roomy"]).show(ui);
+                Stepper::new(&mut self.quantity, 0..=10).show(ui);
+                section(ui, "Slider in steps of ten, and disabled controls");
+                Slider::new(&mut self.brightness, 0.0..=100.0)
+                    .step(10.0)
+                    .show(ui);
+                let mut locked = true;
+                ui.wrap(|ui| {
+                    Toggle::new(&mut locked)
+                        .label("Locked")
+                        .enabled(false)
+                        .show(ui);
+                    Checkbox::new(&mut locked, "Managed")
+                        .enabled(false)
+                        .show(ui);
+                });
+                Alert::new(
+                    "Heads up",
+                    "An alert stays in the page for as long as you keep drawing it.",
+                )
+                .show(ui);
+                Accordion::new("What is an accordion?").show(ui, &mut self.details_open, |ui| {
+                    ui.caption("A section that slides open. Its content is only built when shown.");
+                });
+                section(ui, "Keycaps");
+                ui.wrap(|ui| {
+                    Kbd::new("Ctrl").show(ui);
+                    Kbd::new("\u{2190}").show(ui);
+                    ui.caption("moves by word");
+                    Kbd::new("Shift").show(ui);
+                    Kbd::new("\u{2192}").show(ui);
+                    ui.caption("selects");
+                });
+            });
+        });
     }
 
     /// Open the app in a lively state for screenshots.
