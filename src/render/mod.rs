@@ -146,6 +146,28 @@ impl GlassStyle {
         self.tint = tint;
         self
     }
+
+    pub fn blur(mut self, radius: f32) -> GlassStyle {
+        self.blur = radius.max(0.0);
+        self
+    }
+
+    /// How far the rim bends the background, and how wide the rim is.
+    pub fn refraction(mut self, distance: f32, bezel: f32) -> GlassStyle {
+        self.refraction = distance.max(0.0);
+        self.bezel = bezel.max(0.0);
+        self
+    }
+
+    pub fn highlight(mut self, strength: f32) -> GlassStyle {
+        self.highlight = strength.clamp(0.0, 1.0);
+        self
+    }
+
+    pub fn shadow(mut self, opacity: f32) -> GlassStyle {
+        self.shadow = opacity.clamp(0.0, 1.0);
+        self
+    }
 }
 
 impl Default for GlassStyle {
@@ -294,5 +316,24 @@ impl Renderer {
                 Shape::PopClip => clips.pop(),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn glass_builders_set_and_bound_their_fields() {
+        let style = GlassStyle::liquid()
+            .blur(-1.0)
+            .refraction(8.0, 12.0)
+            .highlight(3.0)
+            .shadow(0.5);
+        assert_eq!(
+            (style.blur, style.refraction, style.bezel),
+            (0.0, 8.0, 12.0)
+        );
+        assert_eq!((style.highlight, style.shadow), (1.0, 0.5));
     }
 }
