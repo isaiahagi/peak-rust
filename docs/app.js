@@ -6,7 +6,9 @@
   const KEY = {
     Enter: 0, NewLine: 1, Backspace: 2, Delete: 3, ArrowLeft: 4, ArrowRight: 5,
     ArrowUp: 6, ArrowDown: 7, Home: 8, End: 9, Tab: 10, BackTab: 11, Escape: 12,
-    Space: 13, SelectAll: 14, Copy: 15, Cut: 16,
+    Space: 13, SelectAll: 14, Copy: 15, Cut: 16, WordLeft: 17, WordRight: 18,
+    DeleteWordBack: 19, DeleteWordForward: 20, SelectLeft: 21, SelectRight: 22,
+    SelectHome: 23, SelectEnd: 24,
   };
   // The renderer works on the CPU, so very large canvases are drawn at a lower density.
   const PIXEL_BUDGET = 1_400_000;
@@ -133,9 +135,23 @@
 
     canvas.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { canvas.blur(); return; }
-      const command = e.ctrlKey || e.metaKey;
+      // AltGr reports Ctrl and Alt together and must still type its character.
+      const command = (e.ctrlKey || e.metaKey) && !e.altKey;
+      const word = (e.ctrlKey || e.altKey) && !(e.ctrlKey && e.altKey);
+      const shifted = {
+        ArrowLeft: KEY.SelectLeft, ArrowRight: KEY.SelectRight,
+        Home: KEY.SelectHome, End: KEY.SelectEnd,
+      };
+      const worded = {
+        ArrowLeft: KEY.WordLeft, ArrowRight: KEY.WordRight,
+        Backspace: KEY.DeleteWordBack, Delete: KEY.DeleteWordForward,
+      };
       let key = null;
-      if (command) {
+      if (e.shiftKey && e.key in shifted) {
+        key = shifted[e.key];
+      } else if (word && e.key in worded) {
+        key = worded[e.key];
+      } else if (command) {
         const letter = e.key.toLowerCase();
         if (letter === "a") key = KEY.SelectAll;
         else if (letter === "c") key = KEY.Copy;

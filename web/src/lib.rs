@@ -110,7 +110,7 @@ pub extern "C" fn pr_char(id: u32, code: u32) {
 }
 
 /// Keys in the order of this table; `app.js` uses the same indices.
-const KEYS: [Key; 17] = [
+const KEYS: [Key; 25] = [
     Key::Enter,
     Key::NewLine,
     Key::Backspace,
@@ -128,6 +128,14 @@ const KEYS: [Key; 17] = [
     Key::SelectAll,
     Key::Copy,
     Key::Cut,
+    Key::WordLeft,
+    Key::WordRight,
+    Key::DeleteWordBack,
+    Key::DeleteWordForward,
+    Key::SelectLeft,
+    Key::SelectRight,
+    Key::SelectHome,
+    Key::SelectEnd,
 ];
 
 #[no_mangle]
