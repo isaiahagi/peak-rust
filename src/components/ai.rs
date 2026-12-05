@@ -428,6 +428,7 @@ impl<'v> PromptBar<'v> {
 
         // The text area takes focus; the buttons below handle their own clicks.
         let hit = Rect::new(rect.x, rect.y, rect.w, rect.h - 52.0);
+        let dragging = ui.is_active(id) && !ui.input().pressed;
         let area = ui.interact(id, hit);
         if area.hovered {
             ui.set_cursor(CursorIcon::Text);
@@ -471,7 +472,8 @@ impl<'v> PromptBar<'v> {
         let first = caret_line.saturating_sub(visible - 1);
         let slice = |a: usize, b: usize| &self.text[byte_at(self.text, a)..byte_at(self.text, b)];
 
-        if ui.input().pressed && area.hovered {
+        let pressed = ui.input().pressed && area.hovered;
+        if pressed || dragging {
             if let Some(p) = ui.input().pointer {
                 let line =
                     (((p.y - text_area.y) / LINE).max(0.0) as usize + first).min(ranges.len() - 1);
@@ -480,7 +482,9 @@ impl<'v> PromptBar<'v> {
                 let now = ui.time();
                 let state = ui.state(id);
                 state.caret = at;
-                state.anchor = None;
+                if pressed {
+                    state.anchor = Some(at);
+                }
                 state.t = now;
             }
         }

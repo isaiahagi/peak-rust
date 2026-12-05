@@ -259,6 +259,8 @@ impl<'v> TextField<'v> {
         let theme = ui.theme().clone();
         let width = self.width.unwrap_or_else(|| ui.available_width());
         let rect = ui.allocate(vec2(width, 44.0));
+        // Remembered before `interact`, which forgets it on release.
+        let dragging = ui.is_active(id) && !ui.input().pressed;
         let mut response = ui.interact(id, rect);
         response.clicked = false;
         if response.hovered {
@@ -299,13 +301,16 @@ impl<'v> TextField<'v> {
             0.0
         };
 
-        if ui.input().pressed && response.hovered {
+        let pressed = ui.input().pressed && response.hovered;
+        if pressed || dragging {
             if let Some(p) = ui.input().pointer {
                 let at = caret_for_x(&shown, p.x - inner.x + scroll, SIZE);
                 let now = ui.time();
                 let state = ui.state(id);
                 state.caret = at;
-                state.anchor = None;
+                if pressed {
+                    state.anchor = Some(at);
+                }
                 state.t = now;
             }
         }

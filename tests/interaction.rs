@@ -444,3 +444,22 @@ fn shift_arrows_select_and_typing_replaces() {
     let (_, out) = frame(&mut rt, |ui| field(ui, &mut text));
     assert_eq!(out.copied.as_deref(), Some(" world"));
 }
+
+#[test]
+fn dragging_across_a_field_selects_text() {
+    let mut rt = Runtime::default();
+    let mut text = String::from("drag me");
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    let (r, _) = frame(&mut rt, |ui| field(ui, &mut text));
+    press(&mut rt, vec2(r.rect.x + 1.0, r.rect.center().y));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::PointerMoved(vec2(
+        r.rect.right() - 1.0,
+        r.rect.center().y,
+    )));
+    rt.event(Event::PointerUp);
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Key(Key::Copy));
+    let (_, out) = frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(out.copied.as_deref(), Some("drag me"));
+}

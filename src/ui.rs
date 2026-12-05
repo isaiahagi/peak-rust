@@ -813,6 +813,11 @@ impl<'a> Ui<'a> {
         self.memory.focus == Some(id) && self.memory.focus_visible
     }
 
+    /// True while a press that started on `id` is still being tracked.
+    pub(crate) fn is_active(&self, id: Id) -> bool {
+        self.memory.active == Some(id)
+    }
+
     pub(crate) fn has_focus(&self, id: Id) -> bool {
         self.memory.focus == Some(id)
     }
