@@ -229,6 +229,7 @@ pub struct Slider<'v> {
     value: &'v mut f32,
     range: RangeInclusive<f32>,
     width: Option<f32>,
+    step: Option<f32>,
 }
 
 impl<'v> Slider<'v> {
@@ -237,11 +238,18 @@ impl<'v> Slider<'v> {
             value,
             range,
             width: None,
+            step: None,
         }
     }
 
     pub fn width(mut self, width: f32) -> Self {
         self.width = Some(width);
+        self
+    }
+
+    /// Snap to multiples of `step`, counted from the start of the range.
+    pub fn step(mut self, step: f32) -> Self {
+        self.step = (step.is_finite() && step > 0.0).then_some(step);
         self
     }
 
@@ -267,7 +275,7 @@ impl<'v> Slider<'v> {
             }
         }
         if ui.has_focus(id) {
-            let step = span / 20.0;
+            let step = self.step.unwrap_or(span / 20.0);
             if ui.input().key(Key::Right) || ui.input().key(Key::Up) {
                 *self.value += step;
             }
@@ -279,6 +287,12 @@ impl<'v> Slider<'v> {
             }
             if ui.input().key(Key::End) {
                 *self.value = hi;
+            }
+        }
+        if let Some(step) = self.step {
+            // Only touch the value once the user has changed it.
+            if *self.value != before {
+                *self.value = lo + ((*self.value - lo) / step).round() * step;
             }
         }
         *self.value = self.value.clamp(lo.min(hi), lo.max(hi));

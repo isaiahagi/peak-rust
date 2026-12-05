@@ -536,3 +536,14 @@ fn disabled_switches_and_boxes_keep_their_value() {
     frame(&mut rt, |ui| build(ui, &mut a, &mut b));
     assert!(!a && b);
 }
+
+#[test]
+fn stepped_sliders_snap() {
+    let mut rt = Runtime::default();
+    let mut v = 0.0;
+    let slider = |ui: &mut Ui<'_>, v: &mut f32| Slider::new(v, 0.0..=10.0).step(4.0).show(ui);
+    let (r, _) = frame(&mut rt, |ui| slider(ui, &mut v));
+    press(&mut rt, r.rect.center());
+    frame(&mut rt, |ui| slider(ui, &mut v));
+    assert!(v == 4.0 || v == 8.0, "{v}");
+}
