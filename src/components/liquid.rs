@@ -5,7 +5,7 @@ use crate::anim::SpringKind;
 use crate::color::Color;
 use crate::geom::{vec2, Rect};
 use crate::render::{ellipsize, measure, GlassStyle, Icon, Weight};
-use crate::ui::{Align, Response, Ui};
+use crate::ui::{Align, Ui};
 
 /// A glass tab bar whose selection flows between tabs like a drop of water.
 #[derive(Debug)]
@@ -124,8 +124,9 @@ impl<'v> Dock<'v> {
         Dock { selected, icons }
     }
 
+    /// Returns the index of the icon clicked during this frame.
     #[track_caller]
-    pub fn show(self, ui: &mut Ui<'_>) -> Option<Response> {
+    pub fn show(self, ui: &mut Ui<'_>) -> Option<usize> {
         let id = ui.id();
         let theme = ui.theme().clone();
         let n = self.icons.len();
@@ -167,7 +168,7 @@ impl<'v> Dock<'v> {
                 if item.clicked {
                     *self.selected = i;
                     ui.kick(item_id, 1, 160.0);
-                    clicked = Some(item);
+                    clicked = Some(i);
                 }
                 let grow = ui.animate(item_id, 0, target, SpringKind::Snappy);
                 // A click makes the icon hop.

@@ -582,3 +582,15 @@ fn clicking_a_toast_dismisses_it_and_nothing_underneath() {
     }
     assert!(toasts.is_empty(), "gone well before its normal lifetime");
 }
+
+#[test]
+fn dock_reports_which_icon_was_clicked() {
+    let mut rt = Runtime::default();
+    let mut selected = 0;
+    let icons = [Icon::Home, Icon::Search, Icon::Bell];
+    let dock = |ui: &mut Ui<'_>, s: &mut usize| Dock::new(s, &icons).show(ui);
+    assert_eq!(frame(&mut rt, |ui| dock(ui, &mut selected)).0, None);
+    tap(&mut rt, vec2(24.0 + 10.0 + 52.0 * 2.5, 67.0));
+    assert_eq!(frame(&mut rt, |ui| dock(ui, &mut selected)).0, Some(2));
+    assert_eq!(selected, 2);
+}
