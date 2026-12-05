@@ -870,6 +870,20 @@ enum Token {
     Punctuation,
 }
 
+/// Byte length of the string literal at the start of `code`, honoring escapes.
+fn string_end(code: &str) -> usize {
+    let mut escaped = false;
+    for (i, c) in code.char_indices().skip(1) {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '"' => return i + 1,
+            _ => {}
+        }
+    }
+    code.len()
+}
+
 /// Split a line of Rust-like code into classified runs.
 fn highlight(line: &str) -> Vec<(&str, Token)> {
     const KEYWORDS: [&str; 22] = [
@@ -882,7 +896,7 @@ fn highlight(line: &str) -> Vec<(&str, Token)> {
         let (len, token) = if rest.starts_with("//") {
             (rest.len(), Token::Comment)
         } else if c == '"' {
-            let end = rest[1..].find('"').map_or(rest.len(), |i| i + 2);
+            let end = string_end(rest);
             (end, Token::Literal)
         } else if c.is_alphabetic() || c == '_' {
             let end = rest
@@ -993,6 +1007,12 @@ impl<'t> CodeBlock<'t> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn escaped_quotes_stay_inside_the_string() {
+        let runs = highlight(r#""a \" b" x"#);
+        assert_eq!(runs[0], (r#""a \" b""#, Token::Literal));
+    }
 
     #[test]
     fn highlight_keeps_every_character() {
