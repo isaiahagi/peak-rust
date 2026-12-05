@@ -157,7 +157,7 @@ impl<F: FnMut(&mut Ui<'_>)> Host<F> {
                     "x" => self.send(Event::Key(Key::Cut)),
                     "v" => {
                         if let Some(t) = self.clipboard.as_mut().and_then(|c| c.get_text().ok()) {
-                            self.send(Event::Text(t));
+                            self.send(Event::Paste(t));
                         }
                     }
                     _ => {}

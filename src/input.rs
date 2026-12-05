@@ -35,6 +35,8 @@ pub enum Event {
     /// Positive scrolls content up (towards the end).
     Scroll(f32),
     Text(String),
+    /// Text from the clipboard. Unlike [`Event::Text`] it may hold line breaks.
+    Paste(String),
     Key(Key),
 }
 
@@ -42,6 +44,7 @@ pub enum Event {
 #[derive(Clone, Debug)]
 pub(crate) enum Edit {
     Text(String),
+    Paste(String),
     Key(Key),
 }
 
@@ -84,6 +87,15 @@ impl Input {
                 let t: String = t.chars().filter(|c| !c.is_control()).collect();
                 if !t.is_empty() {
                     self.edits.push(Edit::Text(t));
+                }
+            }
+            Event::Paste(t) => {
+                let t: String = t
+                    .chars()
+                    .filter(|&c| c == '\n' || !c.is_control())
+                    .collect();
+                if !t.is_empty() {
+                    self.edits.push(Edit::Paste(t));
                 }
             }
             Event::Key(k) => self.edits.push(Edit::Key(k)),

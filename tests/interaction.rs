@@ -304,3 +304,38 @@ fn password_fields_never_reach_the_clipboard() {
     }
     assert_eq!(text, "hunter2");
 }
+
+#[test]
+fn pasting_keeps_lines_only_where_they_belong() {
+    let mut rt = Runtime::default();
+    let mut draft = String::new();
+    let bar = |ui: &mut Ui<'_>, d: &mut String| PromptBar::new(d).show(ui);
+    frame(&mut rt, |ui| bar(ui, &mut draft));
+    tap(&mut rt, vec2(100.0, 40.0));
+    frame(&mut rt, |ui| bar(ui, &mut draft));
+    rt.event(Event::Paste(
+        "one
+two"
+        .into(),
+    ));
+    frame(&mut rt, |ui| bar(ui, &mut draft));
+    assert_eq!(
+        draft,
+        "one
+two"
+    );
+
+    let mut rt = Runtime::default();
+    let mut line = String::new();
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    let (r, _) = frame(&mut rt, |ui| field(ui, &mut line));
+    tap(&mut rt, r.rect.center());
+    frame(&mut rt, |ui| field(ui, &mut line));
+    rt.event(Event::Paste(
+        "one
+two"
+        .into(),
+    ));
+    frame(&mut rt, |ui| field(ui, &mut line));
+    assert_eq!(line, "one two");
+}

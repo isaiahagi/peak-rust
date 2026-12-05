@@ -69,6 +69,16 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> 
                 insert(text, &mut caret, &mut all, &s);
                 out.changed = true;
             }
+            Edit::Paste(s) => {
+                // Single line fields join the lines with spaces.
+                let s = if rules.multiline {
+                    s
+                } else {
+                    s.replace('\n', " ")
+                };
+                insert(text, &mut caret, &mut all, &s);
+                out.changed = true;
+            }
             Edit::Key(Key::NewLine) if rules.multiline => {
                 insert(text, &mut caret, &mut all, "\n");
                 out.changed = true;
