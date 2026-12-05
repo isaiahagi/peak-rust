@@ -229,6 +229,8 @@ impl<F: FnMut(&mut Ui<'_>)> ApplicationHandler for Host<F> {
                     window.request_redraw();
                 }
             }
+            // The release may never arrive once another window has focus.
+            WindowEvent::Focused(false) => self.send(Event::PointerCancel),
             WindowEvent::CursorMoved { position, .. } => {
                 self.send(Event::PointerMoved(vec2(
                     position.x as f32 / scale,
@@ -259,10 +261,11 @@ impl<F: FnMut(&mut Ui<'_>)> ApplicationHandler for Host<F> {
                 self.send(Event::PointerMoved(at));
                 match touch.phase {
                     TouchPhase::Started => self.send(Event::PointerDown),
-                    TouchPhase::Ended | TouchPhase::Cancelled => {
+                    TouchPhase::Ended => {
                         self.send(Event::PointerUp);
                         self.send(Event::PointerLeft);
                     }
+                    TouchPhase::Cancelled => self.send(Event::PointerCancel),
                     TouchPhase::Moved => {}
                 }
             }
