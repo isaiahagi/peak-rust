@@ -1,6 +1,6 @@
 //! Liquid glass navigation: a droplet tab bar and a magnifying dock.
 
-use super::controls::stretchy_indicator;
+use super::controls::{arrow_select, stretchy_indicator};
 use crate::anim::SpringKind;
 use crate::color::Color;
 use crate::geom::{vec2, Rect};
@@ -51,6 +51,7 @@ impl<'v> LiquidTabs<'v> {
         let cell = (rect.w - 12.0) / n as f32;
         let mut changed = false;
         let mut held = false;
+        let mut items = Vec::with_capacity(n);
         for i in 0..self.tabs.len() {
             let r = Rect::new(rect.x + 6.0 + cell * i as f32, rect.y + 6.0, cell, 40.0);
             let item = ui.keyed(i, |ui| {
@@ -62,11 +63,14 @@ impl<'v> LiquidTabs<'v> {
                 changed = true;
             }
             held |= item.held && i == *self.selected;
+            items.push(item.id);
             if ui.focus_ring_visible(item.id) {
                 let ring = ui.theme().text;
                 ui.stroke(r, 20.0, 2.0, ring);
             }
         }
+
+        changed |= arrow_select(ui, &items, self.selected);
 
         let left = cell * *self.selected as f32;
         let (l, r) = stretchy_indicator(ui, id, *self.selected, left, left + cell);

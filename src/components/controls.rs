@@ -287,6 +287,25 @@ pub(super) fn stretchy_indicator(
     (l, r)
 }
 
+/// When one of `items` has focus, the left and right arrows move the selection
+/// and the focus together. Returns true if the selection changed.
+pub(super) fn arrow_select(ui: &mut Ui<'_>, items: &[Id], selected: &mut usize) -> bool {
+    let Some(at) = items.iter().position(|&id| ui.has_focus(id)) else {
+        return false;
+    };
+    let next = if ui.input().key(Key::Left) {
+        at.saturating_sub(1)
+    } else if ui.input().key(Key::Right) {
+        (at + 1).min(items.len() - 1)
+    } else {
+        return false;
+    };
+    ui.focus(items[next]);
+    let changed = *selected != next;
+    *selected = next;
+    changed
+}
+
 /// A row of options with a sliding selection.
 #[derive(Debug)]
 #[must_use = "call `show` to draw the control"]
@@ -337,6 +356,7 @@ impl<'v> Segmented<'v> {
         let mut changed = false;
         let mut last = None;
         let mut hovers = Vec::with_capacity(n);
+        let mut items = Vec::with_capacity(n);
         for i in 0..self.options.len() {
             let r = Rect::new(rect.x + 4.0 + cell * i as f32, rect.y + 4.0, cell, 30.0);
             let item = ui.keyed(i, |ui| {
@@ -348,11 +368,14 @@ impl<'v> Segmented<'v> {
                 changed = true;
             }
             hovers.push(item.hovered);
+            items.push(item.id);
             focus_ring(ui, item.id, r, radius - 4.0);
             if item.clicked || last.is_none() {
                 last = Some(item);
             }
         }
+
+        changed |= arrow_select(ui, &items, self.selected);
 
         let left = cell * *self.selected as f32;
         let (l, r) = stretchy_indicator(ui, id, *self.selected, left, left + cell);

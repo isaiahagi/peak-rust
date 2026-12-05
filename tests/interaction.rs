@@ -480,3 +480,26 @@ fn double_click_selects_a_word() {
     let (_, out) = frame(&mut rt, |ui| field(ui, &mut text));
     assert_eq!(out.copied.as_deref(), Some("world"));
 }
+
+#[test]
+fn arrows_move_through_segments_and_tabs() {
+    let mut rt = Runtime::default();
+    let (mut a, mut b) = (0, 0);
+    let build = |ui: &mut Ui<'_>, a: &mut usize, b: &mut usize| {
+        Segmented::new(a, &["x", "y", "z"]).show(ui);
+        LiquidTabs::new(b, &["p", "q"]).show(ui);
+    };
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    for _ in 0..4 {
+        rt.event(Event::Key(Key::Right));
+        frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    }
+    assert_eq!((a, b), (2, 0), "stops at the last segment");
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    rt.event(Event::Key(Key::Right));
+    frame(&mut rt, |ui| build(ui, &mut a, &mut b));
+    assert_eq!((a, b), (2, 1));
+}
