@@ -642,3 +642,21 @@ fn radio_buttons_follow_clicks_and_arrows() {
     frame(&mut rt, |ui| group(ui, &mut pick));
     assert_eq!(pick, 1);
 }
+
+#[test]
+fn stepper_counts_within_its_range() {
+    let mut rt = Runtime::default();
+    let mut n = 0;
+    let stepper = |ui: &mut Ui<'_>, n: &mut i64| Stepper::new(n, 0..=2).show(ui).rect;
+    let (r, _) = frame(&mut rt, |ui| stepper(ui, &mut n));
+    let plus = vec2(r.right() - 18.0, r.center().y);
+    let minus = vec2(r.x + 18.0, r.center().y);
+    for _ in 0..3 {
+        tap(&mut rt, plus);
+        frame(&mut rt, |ui| stepper(ui, &mut n));
+    }
+    assert_eq!(n, 2);
+    tap(&mut rt, minus);
+    frame(&mut rt, |ui| stepper(ui, &mut n));
+    assert_eq!(n, 1);
+}

@@ -1,10 +1,12 @@
-//! Ways to pick a value: radio buttons.
+//! Ways to pick a value: radio buttons and a stepper.
+
+use std::ops::RangeInclusive;
 
 use super::controls::inert;
 use crate::anim::SpringKind;
 use crate::geom::{vec2, Rect};
 use crate::input::Key;
-use crate::render::{measure, Weight};
+use crate::render::{measure, Icon, Weight};
 use crate::ui::{Align, Response, Ui};
 
 /// One choice out of a few, listed vertically. Up and down arrows move it.
@@ -79,6 +81,98 @@ impl<'v> RadioGroup<'v> {
                 *self.selected = next;
                 ui.request_animation();
             }
+        }
+        out
+    }
+}
+
+/// A whole number with minus and plus buttons. Arrow keys work too.
+#[derive(Debug)]
+#[must_use = "call `show` to draw the stepper"]
+pub struct Stepper<'v> {
+    value: &'v mut i64,
+    range: RangeInclusive<i64>,
+}
+
+impl<'v> Stepper<'v> {
+    pub fn new(value: &'v mut i64, range: RangeInclusive<i64>) -> Stepper<'v> {
+        Stepper { value, range }
+    }
+
+    #[track_caller]
+    pub fn show(self, ui: &mut Ui<'_>) -> Response {
+        const SIDE: f32 = 36.0;
+        let group = ui.id();
+        let theme = ui.theme().clone();
+        let rect = ui.allocate(vec2(132.0, SIDE));
+        let (lo, hi) = (*self.range.start(), *self.range.end());
+        let hi = hi.max(lo);
+        *self.value = (*self.value).clamp(lo, hi);
+        let before = *self.value;
+
+        ui.fill(rect, theme.radius, theme.surface_alt);
+        ui.stroke(rect, theme.radius, 1.0, theme.border);
+        let mut focused = false;
+        for (step, icon) in [(-1, None), (1, Some(Icon::Plus))] {
+            let x = if step < 0 {
+                rect.x
+            } else {
+                rect.right() - SIDE
+            };
+            let hit = Rect::new(x, rect.y, SIDE, SIDE);
+            let allowed = if step < 0 {
+                *self.value > lo
+            } else {
+                *self.value < hi
+            };
+            ui.keyed((group, step), |ui| {
+                let id = ui.id();
+                let button = if allowed {
+                    ui.interact(id, hit)
+                } else {
+                    inert(id, hit)
+                };
+                focused |= ui.has_focus(id);
+                if button.clicked {
+                    *self.value = self.value.saturating_add(step);
+                }
+                if button.hovered || button.held {
+                    ui.fill(hit.shrink(3.0), theme.radius - 3.0, theme.surface_hover);
+                }
+                let ink = theme.text.fade(if allowed { 1.0 } else { 0.3 });
+                match icon {
+                    Some(icon) => ui.icon(icon, hit.shrink(9.0), ink),
+                    None => {
+                        let bar = Rect::from_center(hit.center(), 12.0, 1.8);
+                        ui.fill(bar, 0.9, ink);
+                    }
+                }
+                if ui.focus_ring_visible(id) {
+                    ui.stroke(hit.shrink(1.0), theme.radius, 2.0, theme.accent);
+                }
+            });
+        }
+        if focused {
+            if ui.input().key(Key::Up) || ui.input().key(Key::Right) {
+                *self.value = self.value.saturating_add(1);
+            }
+            if ui.input().key(Key::Down) || ui.input().key(Key::Left) {
+                *self.value = self.value.saturating_sub(1);
+            }
+        }
+        *self.value = (*self.value).clamp(lo, hi);
+        ui.text_in(
+            rect,
+            &self.value.to_string(),
+            15.0,
+            Weight::Semibold,
+            theme.text,
+            Align::Center,
+        );
+        let mut out = inert(group, rect);
+        out.changed = *self.value != before;
+        if out.changed {
+            ui.request_animation();
         }
         out
     }

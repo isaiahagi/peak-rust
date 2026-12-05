@@ -24,7 +24,7 @@ pub use ai::{
     Suggestions, Thinking, ToolCall, TypingDots, VoiceWave,
 };
 pub use button::{Button, ButtonSize, ButtonStyle, IconButton};
-pub use choice::RadioGroup;
+pub use choice::{RadioGroup, Stepper};
 pub use controls::{Checkbox, Segmented, Slider, Toggle};
 pub use display::{Avatar, Badge, ProgressBar, ProgressRing, Skeleton, Spinner, Toasts};
 pub use liquid::{Dock, LiquidTabs};
