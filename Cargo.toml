@@ -1,0 +1,10 @@
+[package]
+name = "live-ui"
+version = "0.1.0"
+edition = "2021"
+description = "A lightweight, modern UI component library for Rust."
+license = "MIT"
+repository = "https://github.com/isaiahagi/live-ui"
+readme = "README.md"
+
+[dependencies]
