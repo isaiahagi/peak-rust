@@ -12,7 +12,7 @@ Currently in the works. Stay tuned for updates.
   <img src="./assets/avatar.png" width="48" align="left" alt="Isaiah" />
 </a>
 
-**Isaiah** <img src="./assets/verified.svg" width="16" alt="Verified" />
+**Isaiah** <img src="./assets/verified.png" width="16" alt="Blue checkmark" />
 
 [@IsaiahSrc](https://x.com/IsaiahSrc)
 
