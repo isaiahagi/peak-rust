@@ -118,7 +118,8 @@
       if (e.pointerType === "touch") send(3, e);
     });
     canvas.addEventListener("pointerleave", (e) => send(3, e));
-    canvas.addEventListener("pointercancel", (e) => { send(2, e); send(3, e); });
+    // A touch that turns into a page scroll must not press anything.
+    canvas.addEventListener("pointercancel", (e) => send(4, e));
 
     // Scroll the demo only once it has focus, so it never traps the page.
     if (canvas.hasAttribute("data-wheel")) {

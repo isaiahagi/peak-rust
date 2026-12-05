@@ -80,17 +80,18 @@ pub extern "C" fn pr_theme(id: u32, dark: u32) {
     with(id, |i| i.runtime.set_theme(theme(dark)));
 }
 
-/// `kind`: 0 move, 1 down, 2 up, 3 leave.
+/// `kind`: 0 move, 1 down, 2 up, 3 leave, 4 cancel.
 #[no_mangle]
 pub extern "C" fn pr_pointer(id: u32, kind: u32, x: f32, y: f32) {
     with(id, |i| {
-        if kind != 3 {
+        if kind < 3 {
             i.runtime.event(Event::PointerMoved(vec2(x, y)));
         }
         match kind {
             1 => i.runtime.event(Event::PointerDown),
             2 => i.runtime.event(Event::PointerUp),
             3 => i.runtime.event(Event::PointerLeft),
+            4 => i.runtime.event(Event::PointerCancel),
             _ => {}
         }
     });
