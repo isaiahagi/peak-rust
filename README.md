@@ -10,8 +10,15 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/isaiahagi/peak-rust/actions/workflows/ci.yml">
+    <img src="https://github.com/isaiahagi/peak-rust/actions/workflows/ci.yml/badge.svg" alt="CI status">
+  </a>
+</p>
+
+<p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#components">Components</a> ·
+  <a href="#keyboard">Keyboard</a> ·
   <a href="#showcase">Showcase</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#limitations">Limitations</a>
@@ -66,7 +73,7 @@ cargo run --release --example hello      # the smallest useful app</code></pre>
   </tr>
   <tr>
     <td><b>Controls</b></td>
-    <td><code>Toggle</code>, <code>Checkbox</code>, <code>Slider</code>, <code>Segmented</code>, <code>TextField</code></td>
+    <td><code>Toggle</code>, <code>Checkbox</code>, <code>RadioGroup</code>, <code>Slider</code> (with steps), <code>Stepper</code>, <code>Segmented</code>, <code>Tabs</code>, <code>TextField</code> (password, maximum length)</td>
   </tr>
   <tr>
     <td><b>Liquid glass</b></td>
@@ -78,7 +85,7 @@ cargo run --release --example hello      # the smallest useful app</code></pre>
   </tr>
   <tr>
     <td><b>Display</b></td>
-    <td><code>Badge</code>, <code>Avatar</code>, <code>ProgressBar</code>, <code>ProgressRing</code>, <code>Spinner</code>, <code>Skeleton</code>, <code>Toasts</code>, cards, tooltips, scrolling</td>
+    <td><code>Badge</code>, <code>Avatar</code>, <code>Alert</code>, <code>Accordion</code>, <code>Kbd</code>, <code>ProgressBar</code>, <code>ProgressRing</code>, <code>Spinner</code>, <code>Skeleton</code>, <code>Toasts</code>, cards, tooltips, scrolling</td>
   </tr>
 </table>
 
@@ -94,6 +101,10 @@ cargo run --release --example hello      # the smallest useful app</code></pre>
   <tr>
     <td width="50%" valign="top"><img src="./docs/screenshots/controls.png" alt="Toggles, checkboxes, slider and text fields"></td>
     <td width="50%" valign="top"><img src="./docs/screenshots/feedback.png" alt="Badges, avatars, progress and toasts"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="./docs/screenshots/more.png" alt="Tabs, radio group, stepper, alert, accordion and keycaps"></td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -124,7 +135,25 @@ ChatBubble::assistant(&amp;reply).streaming(chars_so_far).show(ui);</code></pre>
 <pre lang="rust"><code>ui.set_theme(Theme::light());
 
 // Want a brand color? The defaults stay black and white.
-ui.set_theme(Theme::dark().with_accent(Color::hex(0xFF5A1F), Color::WHITE).with_radius(10.0));</code></pre>
+ui.set_theme(Theme::dark().with_accent(Color::hex(0xFF5A1F), Color::WHITE).with_radius(10.0));
+
+// No springs or ripples, for people who prefer less motion.
+ui.set_theme(Theme::dark().with_reduced_motion());</code></pre>
+
+<h2 id="keyboard">Keyboard</h2>
+
+<table>
+  <tr><th align="left">Keys</th><th align="left">Action</th></tr>
+  <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move focus</td></tr>
+  <tr><td><kbd>Enter</kbd> or <kbd>Space</kbd></td><td>Press the focused control</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Release focus</td></tr>
+  <tr><td>Arrow keys</td><td>Sliders, segments, tabs, radio buttons and steppers</td></tr>
+  <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Ends of a slider or a line of text</td></tr>
+  <tr><td><kbd>Ctrl</kbd> or <kbd>Option</kbd> with arrows, <kbd>Backspace</kbd>, <kbd>Delete</kbd></td><td>Move or delete by word</td></tr>
+  <tr><td><kbd>Shift</kbd> with arrows, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Select text (drag and double click work too)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> or <kbd>Cmd</kbd> with <kbd>A</kbd>, <kbd>C</kbd>, <kbd>X</kbd>, <kbd>V</kbd></td><td>Select all, copy, cut, paste. Password fields never copy.</td></tr>
+  <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line in the prompt bar</td></tr>
+</table>
 
 <h2 id="showcase">Showcase</h2>
 
@@ -178,9 +207,9 @@ cargo run --release --example screenshots</code></pre>
 <p>This is version 0.1. Expect the API to change.</p>
 
 <ul>
-  <li>Developed and run on Windows and in a Chromium browser. macOS and Linux are untested.</li>
+  <li>Developed on Windows and tried in a Chromium browser. CI builds and tests macOS and Linux, but nobody has used the window on them by hand.</li>
   <li>No screen reader support (AccessKit), IME composition or right-to-left text.</li>
-  <li>Text editing has select all, but no drag selection or undo.</li>
+  <li>Text editing has no undo or redo.</li>
   <li>The web demo needs a physical keyboard for typing.</li>
   <li>Very large animated glass surfaces on high density displays are expensive without a GPU.</li>
 </ul>
