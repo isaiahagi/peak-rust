@@ -4,7 +4,7 @@ use super::controls::stretchy_indicator;
 use crate::anim::SpringKind;
 use crate::color::Color;
 use crate::geom::{vec2, Rect};
-use crate::render::{measure, GlassStyle, Icon, Weight};
+use crate::render::{ellipsize, measure, GlassStyle, Icon, Weight};
 use crate::ui::{Align, Response, Ui};
 
 /// A glass tab bar whose selection flows between tabs like a drop of water.
@@ -100,7 +100,8 @@ impl<'v> LiquidTabs<'v> {
             } else {
                 theme.text.alpha(0.62)
             };
-            ui.text_in(r, tab, 13.5, Weight::Semibold, color, Align::Center);
+            let label = ellipsize(tab, 13.5, Weight::Semibold, cell - 10.0);
+            ui.text_in(r, &label, 13.5, Weight::Semibold, color, Align::Center);
         }
         changed
     }

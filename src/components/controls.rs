@@ -6,7 +6,7 @@ use crate::anim::SpringKind;
 use crate::color::Color;
 use crate::geom::{vec2, Rect};
 use crate::input::Key;
-use crate::render::{measure, Shape, Weight};
+use crate::render::{ellipsize, measure, Shape, Weight};
 use crate::ui::{Align, Id, Response, Ui};
 
 fn bit(on: bool) -> f32 {
@@ -372,7 +372,8 @@ impl<'v> Segmented<'v> {
             } else {
                 theme.text_dim
             };
-            ui.text_in(r, option, 13.0, Weight::Semibold, color, Align::Center);
+            let label = ellipsize(option, 13.0, Weight::Semibold, cell - 8.0);
+            ui.text_in(r, &label, 13.0, Weight::Semibold, color, Align::Center);
         }
 
         let mut response = last.unwrap_or(Response {
