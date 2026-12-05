@@ -403,3 +403,21 @@ fn long_button_labels_stay_on_screen() {
     let (r, _) = frame(&mut rt, |ui| Button::new(&label).show(ui));
     assert!(r.rect.right() <= 400.0, "{:?}", r.rect);
 }
+
+#[test]
+fn word_keys_move_and_delete_whole_words() {
+    let mut rt = Runtime::default();
+    let mut text = String::from("one two three");
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Key(Key::DeleteWordBack));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(text, "one two ");
+    rt.event(Event::Key(Key::WordLeft));
+    rt.event(Event::Key(Key::WordLeft));
+    rt.event(Event::Key(Key::DeleteWordForward));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(text, " two ");
+}

@@ -27,6 +27,28 @@ pub(super) fn caret_for_x(line: &str, x: f32, size: f32) -> usize {
     line.chars().count()
 }
 
+/// Start of the word before `from`.
+fn word_left(chars: &[char], mut from: usize) -> usize {
+    while from > 0 && !chars[from - 1].is_alphanumeric() {
+        from -= 1;
+    }
+    while from > 0 && chars[from - 1].is_alphanumeric() {
+        from -= 1;
+    }
+    from
+}
+
+/// End of the word after `from`.
+fn word_right(chars: &[char], mut from: usize) -> usize {
+    while from < chars.len() && !chars[from].is_alphanumeric() {
+        from += 1;
+    }
+    while from < chars.len() && chars[from].is_alphanumeric() {
+        from += 1;
+    }
+    from
+}
+
 #[derive(Default)]
 pub(super) struct Edited {
     pub changed: bool,
@@ -105,6 +127,33 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> 
             }
             Edit::Key(Key::Right) => {
                 caret = if all { len } else { (caret + 1).min(len) };
+                all = false;
+            }
+            Edit::Key(key @ (Key::WordLeft | Key::WordRight)) => {
+                let chars: Vec<char> = text.chars().collect();
+                // A secret must not reveal where its words are.
+                caret = match key {
+                    Key::WordLeft if rules.secret => 0,
+                    Key::WordLeft => word_left(&chars, caret),
+                    _ if rules.secret => len,
+                    _ => word_right(&chars, caret),
+                };
+                all = false;
+            }
+            Edit::Key(key @ (Key::DeleteWordBack | Key::DeleteWordForward)) => {
+                let chars: Vec<char> = text.chars().collect();
+                let (from, to) = match key {
+                    _ if all => (0, len),
+                    Key::DeleteWordBack if rules.secret => (0, caret),
+                    Key::DeleteWordBack => (word_left(&chars, caret), caret),
+                    _ if rules.secret => (caret, len),
+                    _ => (caret, word_right(&chars, caret)),
+                };
+                if from < to {
+                    text.replace_range(byte_at(text, from)..byte_at(text, to), "");
+                    out.changed = true;
+                }
+                caret = from;
                 all = false;
             }
             Edit::Key(Key::Home) => {

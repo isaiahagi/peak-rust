@@ -23,6 +23,11 @@ pub enum Key {
     SelectAll,
     Copy,
     Cut,
+    /// Move to the previous word (Ctrl or Alt with the left arrow).
+    WordLeft,
+    WordRight,
+    DeleteWordBack,
+    DeleteWordForward,
 }
 
 /// One input event, in logical pixels.
