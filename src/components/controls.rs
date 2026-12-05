@@ -231,6 +231,12 @@ impl<'v> Slider<'v> {
             if ui.input().key(Key::Left) || ui.input().key(Key::Down) {
                 *self.value -= step;
             }
+            if ui.input().key(Key::Home) {
+                *self.value = lo;
+            }
+            if ui.input().key(Key::End) {
+                *self.value = hi;
+            }
         }
         *self.value = self.value.clamp(lo.min(hi), lo.max(hi));
         response.changed = *self.value != before;

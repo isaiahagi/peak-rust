@@ -503,3 +503,19 @@ fn arrows_move_through_segments_and_tabs() {
     frame(&mut rt, |ui| build(ui, &mut a, &mut b));
     assert_eq!((a, b), (2, 1));
 }
+
+#[test]
+fn home_and_end_jump_to_the_ends_of_a_slider() {
+    let mut rt = Runtime::default();
+    let mut v = 5.0;
+    let slider = |ui: &mut Ui<'_>, v: &mut f32| Slider::new(v, 0.0..=10.0).show(ui);
+    frame(&mut rt, |ui| slider(ui, &mut v));
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, |ui| slider(ui, &mut v));
+    rt.event(Event::Key(Key::End));
+    frame(&mut rt, |ui| slider(ui, &mut v));
+    assert_eq!(v, 10.0);
+    rt.event(Event::Key(Key::Home));
+    frame(&mut rt, |ui| slider(ui, &mut v));
+    assert_eq!(v, 0.0);
+}
