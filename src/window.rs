@@ -25,6 +25,9 @@ pub struct WindowOptions {
     pub width: f32,
     pub height: f32,
     pub theme: Theme,
+    /// Smallest size the user can drag the window to.
+    pub min_size: Option<(f32, f32)>,
+    pub resizable: bool,
 }
 
 impl WindowOptions {
@@ -34,12 +37,24 @@ impl WindowOptions {
             width: 800.0,
             height: 600.0,
             theme: Theme::dark(),
+            min_size: None,
+            resizable: true,
         }
     }
 
     pub fn size(mut self, width: f32, height: f32) -> Self {
         self.width = width;
         self.height = height;
+        self
+    }
+
+    pub fn min_size(mut self, width: f32, height: f32) -> Self {
+        self.min_size = Some((width, height));
+        self
+    }
+
+    pub fn resizable(mut self, resizable: bool) -> Self {
+        self.resizable = resizable;
         self
     }
 
@@ -67,9 +82,13 @@ struct Host<F> {
 
 impl<F: FnMut(&mut Ui<'_>)> Host<F> {
     fn open(&mut self, events: &ActiveEventLoop) -> Result<(), Box<dyn std::error::Error>> {
-        let attributes = Window::default_attributes()
+        let mut attributes = Window::default_attributes()
             .with_title(self.options.title.clone())
-            .with_inner_size(LogicalSize::new(self.options.width, self.options.height));
+            .with_inner_size(LogicalSize::new(self.options.width, self.options.height))
+            .with_resizable(self.options.resizable);
+        if let Some((width, height)) = self.options.min_size {
+            attributes = attributes.with_min_inner_size(LogicalSize::new(width, height));
+        }
         let window = Rc::new(events.create_window(attributes)?);
         let context = softbuffer::Context::new(window.clone())?;
         let surface = softbuffer::Surface::new(&context, window.clone())?;

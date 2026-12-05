@@ -9,7 +9,9 @@ use peak_rust::prelude::*;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut showcase = app::Showcase::default();
     let mut scene = app::HOME;
-    let options = WindowOptions::new("peak-rust gallery").size(900.0, 760.0);
+    let options = WindowOptions::new("peak-rust gallery")
+        .size(900.0, 760.0)
+        .min_size(360.0, 480.0);
 
     peak_rust::run(options, move |ui| {
         let screen = ui.screen();
