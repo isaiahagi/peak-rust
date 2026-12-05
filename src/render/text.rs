@@ -1,5 +1,6 @@
 //! Text measuring and drawing with the bundled Inter font.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -102,6 +103,27 @@ pub fn wrap(text: &str, size: f32, weight: Weight, max_width: f32) -> Vec<String
         .collect()
 }
 
+/// Shorten `text` with an ellipsis so it fits within `max_width`.
+pub fn ellipsize(text: &str, size: f32, weight: Weight, max_width: f32) -> Cow<'_, str> {
+    if measure(text, size, weight) <= max_width {
+        return Cow::Borrowed(text);
+    }
+    let f = font(weight);
+    let mut width = f.metrics('\u{2026}', size).advance_width;
+    if width > max_width {
+        return Cow::Borrowed("");
+    }
+    let mut end = 0;
+    for (i, c) in text.char_indices() {
+        width += f.metrics(c, size).advance_width;
+        if width > max_width {
+            break;
+        }
+        end = i + c.len_utf8();
+    }
+    Cow::Owned(format!("{}\u{2026}", text[..end].trim_end()))
+}
+
 /// Rasterized glyphs, keyed by weight, glyph index and size in quarter pixels.
 #[derive(Default)]
 pub(crate) struct GlyphCache {
@@ -174,6 +196,16 @@ mod tests {
         for l in &lines {
             assert!(measure(l, 14.0, Weight::Regular) <= 70.0, "{l:?}");
         }
+    }
+
+    #[test]
+    fn ellipsis_fits_the_width() {
+        let short = ellipsize("hi", 14.0, Weight::Regular, 100.0);
+        assert_eq!(short, "hi");
+        let long = ellipsize("a very long label indeed", 14.0, Weight::Regular, 60.0);
+        assert!(long.ends_with('\u{2026}'));
+        assert!(measure(&long, 14.0, Weight::Regular) <= 60.0);
+        assert_eq!(ellipsize("abc", 14.0, Weight::Regular, 1.0), "");
     }
 
     #[test]

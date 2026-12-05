@@ -13,7 +13,7 @@ mod text;
 pub use canvas::Canvas;
 pub(crate) use icon::arc as arc_points;
 pub use icon::Icon;
-pub use text::{line_height, measure, wrap, wrap_ranges, Weight};
+pub use text::{ellipsize, line_height, measure, wrap, wrap_ranges, Weight};
 
 use crate::color::Color;
 use crate::geom::{Rect, Vec2};
