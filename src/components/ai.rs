@@ -130,6 +130,16 @@ impl TypingDots {
     }
 }
 
+/// `42s`, then `1m 05s` once a minute has passed.
+fn elapsed_label(seconds: f32) -> String {
+    let total = seconds.max(0.0) as u64;
+    if total < 60 {
+        format!("{total}s")
+    } else {
+        format!("{}m {:02}s", total / 60, total % 60)
+    }
+}
+
 /// A shimmering "Thinking..." line with a pulsing spark and optional timer.
 #[derive(Clone, Copy, Debug)]
 #[must_use = "call `show` to draw the indicator"]
@@ -157,7 +167,7 @@ impl<'t> Thinking<'t> {
         let theme = ui.theme().clone();
         let t = ui.time();
         let label_w = measure(self.label, 14.0, Weight::Medium);
-        let timer = self.seconds.map(|s| format!("{s:.0}s"));
+        let timer = self.seconds.map(elapsed_label);
         let timer_w = timer
             .as_deref()
             .map_or(0.0, |s| measure(s, 12.5, Weight::Regular) + 10.0);
@@ -1014,6 +1024,13 @@ impl<'t> CodeBlock<'t> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_waits_are_shown_in_minutes() {
+        assert_eq!(elapsed_label(59.9), "59s");
+        assert_eq!(elapsed_label(65.0), "1m 05s");
+        assert_eq!(elapsed_label(-3.0), "0s");
+    }
 
     #[test]
     fn escaped_quotes_stay_inside_the_string() {
