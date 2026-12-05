@@ -619,3 +619,12 @@ fn dragging_empty_space_scrolls() {
         "{before:?} {after:?}"
     );
 }
+
+#[test]
+fn reduced_motion_settles_at_once() {
+    let mut rt = Runtime::new(Theme::dark().with_reduced_motion());
+    let button = |ui: &mut Ui<'_>| Button::new("Go").show(ui).rect;
+    let (rect, _) = frame(&mut rt, button);
+    rt.event(Event::PointerMoved(rect.center()));
+    assert!(!frame(&mut rt, button).1.animating);
+}

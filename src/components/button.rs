@@ -361,7 +361,7 @@ impl Motion {
         let now = ui.time();
         let state = *ui.state(self.id);
         let age = (now - state.t) / RIPPLE_SECONDS;
-        if state.flag && age < 1.0 {
+        if state.flag && age < 1.0 && !ui.theme().reduce_motion {
             ui.request_animation();
             let origin = vec2(
                 self.response.rect.x + state.a,

@@ -40,6 +40,9 @@ pub struct Theme {
     pub gap: f32,
     pub control_height: f32,
     pub font_size: f32,
+    /// Jump to new states instead of animating. Spinners and other progress
+    /// indicators keep moving.
+    pub reduce_motion: bool,
 }
 
 impl Theme {
@@ -65,6 +68,7 @@ impl Theme {
             gap: 12.0,
             control_height: 40.0,
             font_size: 14.0,
+            reduce_motion: false,
         }
     }
 
@@ -93,6 +97,12 @@ impl Theme {
     pub fn with_accent(mut self, accent: Color, on_accent: Color) -> Theme {
         self.accent = accent;
         self.on_accent = on_accent;
+        self
+    }
+
+    /// Turn springs, ripples and entrances off.
+    pub fn with_reduced_motion(mut self) -> Theme {
+        self.reduce_motion = true;
         self
     }
 

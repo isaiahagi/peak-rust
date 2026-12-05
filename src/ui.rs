@@ -883,7 +883,10 @@ impl<'a> Ui<'a> {
         let spring = &mut entry.0;
         spring.target = target;
         spring.kind = kind;
-        if spring.step(self.dt) {
+        if self.theme.reduce_motion {
+            spring.value = target;
+            spring.velocity = 0.0;
+        } else if spring.step(self.dt) {
             self.animating = true;
         }
         spring.value
@@ -903,6 +906,9 @@ impl<'a> Ui<'a> {
 
     /// Give an animation a push, for example a bounce on click.
     pub fn kick(&mut self, id: Id, slot: u8, velocity: f32) {
+        if self.theme.reduce_motion {
+            return;
+        }
         if let Some((spring, _)) = self.memory.springs.get_mut(&(id, slot)) {
             spring.velocity += velocity;
             self.animating = true;
