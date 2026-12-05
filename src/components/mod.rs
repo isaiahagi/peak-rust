@@ -9,6 +9,7 @@ mod controls;
 mod disclosure;
 mod display;
 mod liquid;
+mod notice;
 mod text_input;
 
 /// Clamp to `0.0..=1.0`, treating NaN as zero.
@@ -30,4 +31,5 @@ pub use controls::{Checkbox, Segmented, Slider, Toggle};
 pub use disclosure::Accordion;
 pub use display::{Avatar, Badge, ProgressBar, ProgressRing, Skeleton, Spinner, Toasts};
 pub use liquid::{Dock, LiquidTabs};
+pub use notice::Alert;
 pub use text_input::TextField;

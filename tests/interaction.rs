@@ -684,3 +684,17 @@ fn accordion_opens_and_only_then_builds_its_body() {
     assert!(open && builds > 0);
     assert!(opened.h > closed.h + 20.0, "{opened:?}");
 }
+
+#[test]
+fn alerts_grow_with_their_message() {
+    let mut rt = Runtime::default();
+    let ((short, long), _) = frame(&mut rt, |ui| {
+        let short = Alert::new("Title", "Short.").show(ui);
+        let long = Alert::new("Title", &"many words here ".repeat(12))
+            .tone(Tone::Danger)
+            .show(ui);
+        (short, long)
+    });
+    assert!(long.h > short.h);
+    assert_eq!(long.w, short.w);
+}
