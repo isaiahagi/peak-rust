@@ -628,3 +628,17 @@ fn reduced_motion_settles_at_once() {
     rt.event(Event::PointerMoved(rect.center()));
     assert!(!frame(&mut rt, button).1.animating);
 }
+
+#[test]
+fn radio_buttons_follow_clicks_and_arrows() {
+    let mut rt = Runtime::default();
+    let mut pick = 0;
+    let group = |ui: &mut Ui<'_>, p: &mut usize| RadioGroup::new(p, &["a", "b", "c"]).show(ui);
+    let (r, _) = frame(&mut rt, |ui| group(ui, &mut pick));
+    tap(&mut rt, vec2(r.rect.x + 10.0, r.rect.bottom() - 14.0));
+    assert!(frame(&mut rt, |ui| group(ui, &mut pick)).0.changed);
+    assert_eq!(pick, 2);
+    rt.event(Event::Key(Key::Up));
+    frame(&mut rt, |ui| group(ui, &mut pick));
+    assert_eq!(pick, 1);
+}

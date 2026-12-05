@@ -4,6 +4,7 @@
 
 mod ai;
 mod button;
+mod choice;
 mod controls;
 mod display;
 mod liquid;
@@ -23,6 +24,7 @@ pub use ai::{
     Suggestions, Thinking, ToolCall, TypingDots, VoiceWave,
 };
 pub use button::{Button, ButtonSize, ButtonStyle, IconButton};
+pub use choice::RadioGroup;
 pub use controls::{Checkbox, Segmented, Slider, Toggle};
 pub use display::{Avatar, Badge, ProgressBar, ProgressRing, Skeleton, Spinner, Toasts};
 pub use liquid::{Dock, LiquidTabs};
