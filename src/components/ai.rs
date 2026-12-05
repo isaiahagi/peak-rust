@@ -7,7 +7,9 @@ use super::{unit, ButtonStyle, IconButton};
 use crate::anim::SpringKind;
 use crate::color::Color;
 use crate::geom::{vec2, Rect, Vec2};
-use crate::render::{line_height, measure, wrap, wrap_ranges, Icon, Paint, Shape, Weight};
+use crate::render::{
+    ellipsize, line_height, measure, wrap, wrap_ranges, Icon, Paint, Shape, Weight,
+};
 use crate::theme::Theme;
 use crate::ui::{Align, CursorIcon, Response, Ui};
 
@@ -704,7 +706,7 @@ impl<'t> AgentSteps<'t> {
             ui.clip(Rect::new(rect.x + 30.0, y, rect.w - 30.0, ROW), 0.0, |ui| {
                 ui.text_in(
                     Rect::new(rect.x + 32.0, y + 2.0, rect.w - 32.0, 20.0),
-                    step.title,
+                    &ellipsize(step.title, 14.0, Weight::Medium, rect.w - 32.0),
                     14.0,
                     Weight::Medium,
                     paint,
@@ -712,7 +714,7 @@ impl<'t> AgentSteps<'t> {
                 );
                 ui.text_in(
                     Rect::new(rect.x + 32.0, y + 22.0, rect.w - 32.0, 18.0),
-                    step.detail,
+                    &ellipsize(step.detail, 12.0, Weight::Regular, rect.w - 32.0),
                     12.0,
                     Weight::Regular,
                     theme.text_faint,
@@ -791,10 +793,11 @@ impl<'t> ToolCall<'t> {
         let tile = Rect::new(rect.x + 10.0, mid - 14.0, 28.0, 28.0);
         ui.fill(tile, 8.0, theme.text.alpha(0.09));
         ui.icon(Icon::Terminal, tile.shrink(6.0), theme.text);
-        let name_w = measure(self.name, 13.5, Weight::Semibold);
+        let name = ellipsize(self.name, 13.5, Weight::Semibold, rect.w - 120.0);
+        let name_w = measure(&name, 13.5, Weight::Semibold);
         ui.text_in(
             Rect::new(rect.x + 48.0, header.y, name_w, HEADER),
-            self.name,
+            &name,
             13.5,
             Weight::Semibold,
             theme.text,
@@ -807,16 +810,14 @@ impl<'t> ToolCall<'t> {
             (rect.right() - 66.0 - summary_x).max(0.0),
             HEADER,
         );
-        ui.clip(room, 0.0, |ui| {
-            ui.text_in(
-                room,
-                self.summary,
-                12.5,
-                Weight::Regular,
-                theme.text_faint,
-                Align::Left,
-            );
-        });
+        ui.text_in(
+            room,
+            &ellipsize(self.summary, 12.5, Weight::Regular, room.w),
+            12.5,
+            Weight::Regular,
+            theme.text_faint,
+            Align::Left,
+        );
         status_badge(
             ui,
             Rect::new(rect.right() - 58.0, mid - 9.0, 18.0, 18.0),
