@@ -366,3 +366,19 @@ fn tabbing_into_a_field_types_at_the_end() {
     frame(&mut rt, |ui| field(ui, &mut text));
     assert_eq!(text, "abcd");
 }
+
+#[test]
+fn escape_releases_focus() {
+    let mut rt = Runtime::default();
+    let mut text = String::new();
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    let (r, _) = frame(&mut rt, |ui| field(ui, &mut text));
+    tap(&mut rt, r.rect.center());
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Key(Key::Escape));
+    let (r, _) = frame(&mut rt, |ui| field(ui, &mut text));
+    assert!(!r.focused);
+    rt.event(Event::Text("ignored".into()));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    assert!(text.is_empty());
+}

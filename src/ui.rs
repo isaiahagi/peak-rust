@@ -268,7 +268,7 @@ impl Runtime {
         if self.input.cancelled {
             memory.active = None;
         }
-        if self.input.pressed {
+        if self.input.pressed || self.input.key(Key::Escape) {
             memory.focus = None;
             memory.focus_visible = false;
         }
