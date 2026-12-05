@@ -463,3 +463,20 @@ fn dragging_across_a_field_selects_text() {
     let (_, out) = frame(&mut rt, |ui| field(ui, &mut text));
     assert_eq!(out.copied.as_deref(), Some("drag me"));
 }
+
+#[test]
+fn double_click_selects_a_word() {
+    use peak_rust::render::measure;
+    let mut rt = Runtime::default();
+    let mut text = String::from("hello world");
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    let (r, _) = frame(&mut rt, |ui| field(ui, &mut text));
+    let x = r.rect.x + 14.0 + measure("hello wo", 14.0, Weight::Regular);
+    for _ in 0..2 {
+        tap(&mut rt, vec2(x, r.rect.center().y));
+        frame(&mut rt, |ui| field(ui, &mut text));
+    }
+    rt.event(Event::Key(Key::Copy));
+    let (_, out) = frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(out.copied.as_deref(), Some("world"));
+}

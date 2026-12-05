@@ -189,6 +189,43 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> 
     out
 }
 
+/// Handle a press or drag that put the caret at `at`. Two quick presses on the
+/// same spot select the word there.
+pub(super) fn point(ui: &mut Ui<'_>, id: Id, text: &str, at: usize, pressed: bool, secret: bool) {
+    const DOUBLE_CLICK: f32 = 0.4;
+    let now = ui.time();
+    let state = ui.state(id);
+    if pressed {
+        // `a` holds the time of the last press, offset so zero means never.
+        let double = state.a > 0.0 && now - (state.a - 1.0) < DOUBLE_CLICK;
+        let same_spot = double && state.press_at == at;
+        state.a = now + 1.0;
+        state.press_at = at;
+        state.caret = at;
+        state.anchor = Some(at);
+        // `flag` keeps a selected word from being dragged apart.
+        state.flag = same_spot;
+        if same_spot {
+            let chars: Vec<char> = text.chars().collect();
+            let (mut from, mut to) = (at.min(chars.len()), at.min(chars.len()));
+            if secret {
+                (from, to) = (0, chars.len());
+            }
+            while from > 0 && chars[from - 1].is_alphanumeric() {
+                from -= 1;
+            }
+            while to < chars.len() && chars[to].is_alphanumeric() {
+                to += 1;
+            }
+            state.anchor = Some(from);
+            state.caret = to;
+        }
+    } else if !state.flag {
+        state.caret = at;
+    }
+    state.t = now;
+}
+
 /// Call once per frame. A field reached with the keyboard starts typing at
 /// the end of its text.
 pub(super) fn track_focus(ui: &mut Ui<'_>, id: Id, text: &str) {
@@ -305,13 +342,7 @@ impl<'v> TextField<'v> {
         if pressed || dragging {
             if let Some(p) = ui.input().pointer {
                 let at = caret_for_x(&shown, p.x - inner.x + scroll, SIZE);
-                let now = ui.time();
-                let state = ui.state(id);
-                state.caret = at;
-                if pressed {
-                    state.anchor = Some(at);
-                }
-                state.t = now;
+                point(ui, id, self.text, at, pressed, password);
             }
         }
 

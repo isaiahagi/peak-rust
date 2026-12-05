@@ -81,6 +81,8 @@ pub(crate) struct State {
     pub caret: usize,
     /// Where a text selection started. It ends at the caret.
     pub anchor: Option<usize>,
+    /// Caret position of the last pointer press, to spot double clicks.
+    pub press_at: usize,
     pub flag: bool,
 }
 

@@ -2,7 +2,9 @@
 //! agent timelines, tool calls and code blocks.
 
 use super::display::spinner_shapes;
-use super::text_input::{byte_at, caret_for_x, caret_visible, edit, selection, track_focus, Rules};
+use super::text_input::{
+    byte_at, caret_for_x, caret_visible, edit, point, selection, track_focus, Rules,
+};
 use super::{unit, ButtonStyle, IconButton};
 use crate::anim::SpringKind;
 use crate::color::Color;
@@ -479,13 +481,7 @@ impl<'v> PromptBar<'v> {
                     (((p.y - text_area.y) / LINE).max(0.0) as usize + first).min(ranges.len() - 1);
                 let (a, b) = ranges[line];
                 let at = a + caret_for_x(slice(a, b), p.x - text_area.x, SIZE);
-                let now = ui.time();
-                let state = ui.state(id);
-                state.caret = at;
-                if pressed {
-                    state.anchor = Some(at);
-                }
-                state.t = now;
+                point(ui, id, self.text, at, pressed, false);
             }
         }
 
