@@ -28,6 +28,11 @@ pub enum Key {
     WordRight,
     DeleteWordBack,
     DeleteWordForward,
+    /// Shift with an arrow, Home or End: grow or shrink the selection.
+    SelectLeft,
+    SelectRight,
+    SelectHome,
+    SelectEnd,
 }
 
 /// One input event, in logical pixels.

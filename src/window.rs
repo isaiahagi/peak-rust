@@ -168,6 +168,10 @@ impl<F: FnMut(&mut Ui<'_>)> Host<F> {
         // Ctrl on Windows and Linux, Option on macOS.
         let word = self.modifiers.control_key() || self.modifiers.alt_key();
         let named = match key {
+            WinitKey::Named(NamedKey::ArrowLeft) if shift => Some(Key::SelectLeft),
+            WinitKey::Named(NamedKey::ArrowRight) if shift => Some(Key::SelectRight),
+            WinitKey::Named(NamedKey::Home) if shift => Some(Key::SelectHome),
+            WinitKey::Named(NamedKey::End) if shift => Some(Key::SelectEnd),
             WinitKey::Named(NamedKey::ArrowLeft) if word => Some(Key::WordLeft),
             WinitKey::Named(NamedKey::ArrowRight) if word => Some(Key::WordRight),
             WinitKey::Named(NamedKey::Backspace) if word => Some(Key::DeleteWordBack),

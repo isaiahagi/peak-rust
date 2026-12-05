@@ -79,6 +79,8 @@ pub(crate) struct State {
     /// A timestamp in runtime seconds.
     pub t: f32,
     pub caret: usize,
+    /// Where a text selection started. It ends at the caret.
+    pub anchor: Option<usize>,
     pub flag: bool,
 }
 

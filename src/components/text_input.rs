@@ -63,119 +63,116 @@ pub(super) struct Rules {
     pub secret: bool,
 }
 
-/// Apply this frame's keyboard input to `text`. The caret and the "everything is
-/// selected" flag are kept in the widget state of `id`.
+/// The selected character range, if the anchor and caret differ.
+pub(super) fn selection(anchor: Option<usize>, caret: usize) -> Option<(usize, usize)> {
+    anchor
+        .filter(|&a| a != caret)
+        .map(|a| (a.min(caret), a.max(caret)))
+}
+
+/// Where a movement key takes the caret.
+fn moved(text: &str, caret: usize, key: Key, secret: bool) -> usize {
+    let chars: Vec<char> = text.chars().collect();
+    let len = chars.len();
+    match key {
+        Key::Left | Key::SelectLeft => caret.saturating_sub(1),
+        Key::Right | Key::SelectRight => (caret + 1).min(len),
+        // A secret must not reveal where its words are.
+        Key::WordLeft | Key::DeleteWordBack if !secret => word_left(&chars, caret),
+        Key::WordRight | Key::DeleteWordForward if !secret => word_right(&chars, caret),
+        Key::WordLeft | Key::DeleteWordBack | Key::Home | Key::SelectHome => 0,
+        Key::WordRight | Key::DeleteWordForward | Key::End | Key::SelectEnd => len,
+        _ => caret,
+    }
+}
+
+/// Swap the characters in `range` for `with` and put the caret after them.
+fn replace(text: &mut String, range: (usize, usize), with: &str, caret: &mut usize) {
+    text.replace_range(byte_at(text, range.0)..byte_at(text, range.1), with);
+    *caret = range.0 + with.chars().count();
+}
+
+/// Apply this frame's keyboard input to `text`. The caret and selection are kept
+/// in the widget state of `id`.
 pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> Edited {
     let mut out = Edited::default();
     let state = *ui.state(id);
-    let mut caret = state.caret.min(text.chars().count());
-    let mut all = state.flag;
+    let len = text.chars().count();
+    let mut caret = state.caret.min(len);
+    let mut anchor = state.anchor.map(|a| a.min(len));
     let edits = ui.input().edits.clone();
     let mut copied = None;
     let touched = !edits.is_empty();
 
-    let insert = |text: &mut String, caret: &mut usize, all: &mut bool, s: &str| {
-        if *all {
-            text.clear();
-            *caret = 0;
-            *all = false;
-        }
-        text.insert_str(byte_at(text, *caret), s);
-        *caret += s.chars().count();
-    };
-
     for e in edits {
-        let len = text.chars().count();
-        match e {
-            Edit::Text(s) => {
-                insert(text, &mut caret, &mut all, &s);
-                out.changed = true;
-            }
-            Edit::Paste(s) => {
-                // Single line fields join the lines with spaces.
-                let s = if rules.multiline {
-                    s
-                } else {
-                    s.replace('\n', " ")
-                };
-                insert(text, &mut caret, &mut all, &s);
-                out.changed = true;
-            }
-            Edit::Key(Key::NewLine) if rules.multiline => {
-                insert(text, &mut caret, &mut all, "\n");
-                out.changed = true;
-            }
-            Edit::Key(Key::Enter | Key::NewLine) => out.submitted = true,
-            Edit::Key(key @ (Key::Backspace | Key::Delete)) => {
-                if all {
-                    text.clear();
-                    caret = 0;
-                    all = false;
-                    out.changed = true;
-                } else if key == Key::Backspace && caret > 0 {
-                    caret -= 1;
-                    text.remove(byte_at(text, caret));
-                    out.changed = true;
-                } else if key == Key::Delete && caret < len {
-                    text.remove(byte_at(text, caret));
-                    out.changed = true;
+        let selected = selection(anchor, caret);
+        let here = selected.unwrap_or((caret, caret));
+        let typed = match e {
+            Edit::Text(s) => Some(s),
+            // Single line fields join pasted lines with spaces.
+            Edit::Paste(s) if rules.multiline => Some(s),
+            Edit::Paste(s) => Some(s.replace('\n', " ")),
+            Edit::Key(Key::NewLine) if rules.multiline => Some("\n".to_string()),
+            Edit::Key(key) => {
+                match key {
+                    Key::Enter | Key::NewLine => out.submitted = true,
+                    Key::Backspace | Key::Delete | Key::DeleteWordBack | Key::DeleteWordForward => {
+                        let range = selected.unwrap_or_else(|| {
+                            let step = match key {
+                                Key::Backspace => Key::Left,
+                                Key::Delete => Key::Right,
+                                other => other,
+                            };
+                            let to = moved(text, caret, step, rules.secret);
+                            (caret.min(to), caret.max(to))
+                        });
+                        if range.0 < range.1 {
+                            replace(text, range, "", &mut caret);
+                            out.changed = true;
+                        }
+                        anchor = None;
+                    }
+                    Key::Left
+                    | Key::Right
+                    | Key::WordLeft
+                    | Key::WordRight
+                    | Key::Home
+                    | Key::End => {
+                        // Plain arrows collapse a selection to its nearer end.
+                        caret = match (key, selected) {
+                            (Key::Left, Some((a, _))) => a,
+                            (Key::Right, Some((_, b))) => b,
+                            _ => moved(text, caret, key, rules.secret),
+                        };
+                        anchor = None;
+                    }
+                    Key::SelectLeft | Key::SelectRight | Key::SelectHome | Key::SelectEnd => {
+                        anchor.get_or_insert(caret);
+                        caret = moved(text, caret, key, rules.secret);
+                    }
+                    Key::SelectAll => {
+                        anchor = Some(0);
+                        caret = text.chars().count();
+                    }
+                    Key::Copy | Key::Cut if !rules.secret => {
+                        if let Some((a, b)) = selected {
+                            copied = Some(text[byte_at(text, a)..byte_at(text, b)].to_string());
+                            if key == Key::Cut {
+                                replace(text, (a, b), "", &mut caret);
+                                anchor = None;
+                                out.changed = true;
+                            }
+                        }
+                    }
+                    _ => {}
                 }
+                None
             }
-            Edit::Key(Key::Left) => {
-                caret = if all { 0 } else { caret.saturating_sub(1) };
-                all = false;
-            }
-            Edit::Key(Key::Right) => {
-                caret = if all { len } else { (caret + 1).min(len) };
-                all = false;
-            }
-            Edit::Key(key @ (Key::WordLeft | Key::WordRight)) => {
-                let chars: Vec<char> = text.chars().collect();
-                // A secret must not reveal where its words are.
-                caret = match key {
-                    Key::WordLeft if rules.secret => 0,
-                    Key::WordLeft => word_left(&chars, caret),
-                    _ if rules.secret => len,
-                    _ => word_right(&chars, caret),
-                };
-                all = false;
-            }
-            Edit::Key(key @ (Key::DeleteWordBack | Key::DeleteWordForward)) => {
-                let chars: Vec<char> = text.chars().collect();
-                let (from, to) = match key {
-                    _ if all => (0, len),
-                    Key::DeleteWordBack if rules.secret => (0, caret),
-                    Key::DeleteWordBack => (word_left(&chars, caret), caret),
-                    _ if rules.secret => (caret, len),
-                    _ => (caret, word_right(&chars, caret)),
-                };
-                if from < to {
-                    text.replace_range(byte_at(text, from)..byte_at(text, to), "");
-                    out.changed = true;
-                }
-                caret = from;
-                all = false;
-            }
-            Edit::Key(Key::Home) => {
-                caret = 0;
-                all = false;
-            }
-            Edit::Key(Key::End) => {
-                caret = len;
-                all = false;
-            }
-            Edit::Key(Key::SelectAll) => {
-                all = len > 0;
-                caret = len;
-            }
-            Edit::Key(Key::Copy) if all && !rules.secret => copied = Some(text.clone()),
-            Edit::Key(Key::Cut) if all && !rules.secret => {
-                copied = Some(std::mem::take(text));
-                caret = 0;
-                all = false;
-                out.changed = true;
-            }
-            Edit::Key(_) => {}
+        };
+        if let Some(typed) = typed {
+            replace(text, here, &typed, &mut caret);
+            anchor = None;
+            out.changed = true;
         }
     }
     if let Some(c) = copied {
@@ -184,7 +181,7 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> 
     let now = ui.time();
     let state = ui.state(id);
     state.caret = caret;
-    state.flag = all;
+    state.anchor = anchor;
     if touched {
         // Keeps the caret solid while typing.
         state.t = now;
@@ -308,7 +305,7 @@ impl<'v> TextField<'v> {
                 let now = ui.time();
                 let state = ui.state(id);
                 state.caret = at;
-                state.flag = false;
+                state.anchor = None;
                 state.t = now;
             }
         }
@@ -346,10 +343,10 @@ impl<'v> TextField<'v> {
         let empty = shown.is_empty();
         ui.clip(inner.expand(1.0), 0.0, |ui| {
             let origin = inner.x - scroll;
-            if state.flag && focused {
-                let w = measure(&shown, SIZE, Weight::Regular);
+            if let Some((a, b)) = selection(state.anchor, caret).filter(|_| focused) {
+                let x = |i: usize| measure(&shown[..byte_at(&shown, i)], SIZE, Weight::Regular);
                 ui.fill(
-                    Rect::new(origin, rect.center().y - 10.0, w, 20.0),
+                    Rect::new(origin + x(a), rect.center().y - 10.0, x(b) - x(a), 20.0),
                     4.0,
                     theme.text.alpha(0.22),
                 );

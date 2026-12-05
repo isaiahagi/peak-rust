@@ -2,7 +2,7 @@
 //! agent timelines, tool calls and code blocks.
 
 use super::display::spinner_shapes;
-use super::text_input::{byte_at, caret_for_x, caret_visible, edit, track_focus, Rules};
+use super::text_input::{byte_at, caret_for_x, caret_visible, edit, selection, track_focus, Rules};
 use super::{unit, ButtonStyle, IconButton};
 use crate::anim::SpringKind;
 use crate::color::Color;
@@ -415,7 +415,7 @@ impl<'v> PromptBar<'v> {
                 out.submitted = Some(std::mem::take(self.text).trim().to_string());
                 let state = ui.state(id);
                 state.caret = 0;
-                state.flag = false;
+                state.anchor = None;
             }
         }
 
@@ -480,7 +480,7 @@ impl<'v> PromptBar<'v> {
                 let now = ui.time();
                 let state = ui.state(id);
                 state.caret = at;
-                state.flag = false;
+                state.anchor = None;
                 state.t = now;
             }
         }
@@ -498,13 +498,17 @@ impl<'v> PromptBar<'v> {
         for (row, &(a, b)) in ranges.iter().skip(first).take(visible).enumerate() {
             let r = Rect::new(text_area.x, text_area.y + LINE * row as f32, inner_w, LINE);
             let line = slice(a, b);
-            if state.flag && focused {
-                let w = measure(line, SIZE, Weight::Regular);
-                ui.fill(
-                    Rect::new(r.x, r.y + 1.0, w, 20.0),
-                    4.0,
-                    theme.text.alpha(0.22),
-                );
+            if let Some((from, to)) = selection(state.anchor, caret).filter(|_| focused) {
+                let (from, to) = (from.max(a), to.min(b));
+                if from < to {
+                    let x = r.x + measure(slice(a, from), SIZE, Weight::Regular);
+                    let w = measure(slice(from, to), SIZE, Weight::Regular);
+                    ui.fill(
+                        Rect::new(x, r.y + 1.0, w, 20.0),
+                        4.0,
+                        theme.text.alpha(0.22),
+                    );
+                }
             }
             ui.text_in(r, line, SIZE, Weight::Regular, theme.text, Align::Left);
         }
@@ -567,7 +571,9 @@ impl<'v> PromptBar<'v> {
                 out.stop = true;
             } else if ready {
                 out.submitted = Some(std::mem::take(self.text).trim().to_string());
-                ui.state(id).caret = 0;
+                let state = ui.state(id);
+                state.caret = 0;
+                state.anchor = None;
             }
         }
         // Clicking a toolbar button keeps the keyboard in the text area.

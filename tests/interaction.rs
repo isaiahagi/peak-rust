@@ -421,3 +421,26 @@ fn word_keys_move_and_delete_whole_words() {
     frame(&mut rt, |ui| field(ui, &mut text));
     assert_eq!(text, " two ");
 }
+
+#[test]
+fn shift_arrows_select_and_typing_replaces() {
+    let mut rt = Runtime::default();
+    let mut text = String::from("hello world");
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, |ui| field(ui, &mut text));
+
+    rt.event(Event::Key(Key::Home));
+    for _ in 0..5 {
+        rt.event(Event::Key(Key::SelectRight));
+    }
+    rt.event(Event::Text("bye".into()));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(text, "bye world");
+
+    rt.event(Event::Key(Key::SelectEnd));
+    rt.event(Event::Key(Key::Copy));
+    let (_, out) = frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(out.copied.as_deref(), Some(" world"));
+}
