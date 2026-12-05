@@ -83,6 +83,8 @@ pub(crate) struct State {
     pub anchor: Option<usize>,
     /// Caret position of the last pointer press, to spot double clicks.
     pub press_at: usize,
+    /// Pointer height on the previous frame of a scroll drag.
+    pub drag: Option<f32>,
     pub flag: bool,
 }
 
@@ -691,8 +693,9 @@ impl<'a> Ui<'a> {
         )
     }
 
-    /// A vertically scrolling region of fixed height. With `stick_to_end` it
-    /// follows new content until the user scrolls away.
+    /// A vertically scrolling region of fixed height. Use the wheel, or drag a
+    /// part of it that is not a widget. With `stick_to_end` it follows new
+    /// content until the user scrolls away.
     #[track_caller]
     pub fn scroll<R>(
         &mut self,
@@ -713,6 +716,14 @@ impl<'a> Ui<'a> {
             offset += self.input.scroll;
             away = offset < max - 2.0;
         }
+        if self.is_active(id) {
+            if let (Some(p), Some(last)) = (self.input.pointer, state.drag) {
+                if p.y != last {
+                    offset += last - p.y;
+                    away = offset < max - 2.0;
+                }
+            }
+        }
         if stick_to_end && !away {
             offset = max;
         }
@@ -730,10 +741,20 @@ impl<'a> Ui<'a> {
         if (size.y - content).abs() > 0.5 {
             self.request_animation();
         }
+        // Widgets inside had the first chance to claim the press.
+        if hovered && self.input.pressed && self.memory.active.is_none() {
+            self.memory.active = Some(id);
+        }
+        let drag = self
+            .input
+            .pointer
+            .filter(|_| self.is_active(id) && self.input.down)
+            .map(|p| p.y);
         *self.state(id) = State {
             a: offset,
             b: size.y,
             flag: away,
+            drag,
             ..State::default()
         };
         if size.y > height {

@@ -594,3 +594,28 @@ fn dock_reports_which_icon_was_clicked() {
     assert_eq!(frame(&mut rt, |ui| dock(ui, &mut selected)).0, Some(2));
     assert_eq!(selected, 2);
 }
+
+#[test]
+fn dragging_empty_space_scrolls() {
+    let mut rt = Runtime::default();
+    let list = |ui: &mut Ui<'_>| {
+        ui.scroll(100.0, false, |ui| {
+            let mut first = ui.allocate(vec2(10.0, 40.0));
+            for _ in 0..9 {
+                ui.allocate(vec2(10.0, 40.0));
+            }
+            first.w = 0.0;
+            first
+        })
+    };
+    frame(&mut rt, list);
+    let (before, _) = frame(&mut rt, list);
+    press(&mut rt, vec2(200.0, 100.0));
+    frame(&mut rt, list);
+    rt.event(Event::PointerMoved(vec2(200.0, 60.0)));
+    let (after, _) = frame(&mut rt, list);
+    assert!(
+        (before.y - after.y - 40.0).abs() < 0.5,
+        "{before:?} {after:?}"
+    );
+}
