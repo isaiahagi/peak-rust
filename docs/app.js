@@ -187,7 +187,17 @@
     });
   }
 
+  // Moving the window to another screen can change the pixel density.
+  function watchDensity() {
+    const query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    query.addEventListener("change", () => {
+      demos.forEach(resize);
+      watchDensity();
+    }, { once: true });
+  }
+
   function start() {
+    watchDensity();
     const visible = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         const demo = demos.find((d) => d.canvas === entry.target);
