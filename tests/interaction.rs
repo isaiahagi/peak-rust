@@ -287,3 +287,20 @@ fn every_scene_renders_at_common_sizes() {
         }
     }
 }
+
+#[test]
+fn password_fields_never_reach_the_clipboard() {
+    let mut rt = Runtime::default();
+    let mut text = String::from("hunter2");
+    let show = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).password().show(ui);
+    let (r, _) = frame(&mut rt, |ui| show(ui, &mut text));
+    tap(&mut rt, r.rect.center());
+    frame(&mut rt, |ui| show(ui, &mut text));
+    for key in [Key::Copy, Key::Cut] {
+        rt.event(Event::Key(Key::SelectAll));
+        rt.event(Event::Key(key));
+        let (_, out) = frame(&mut rt, |ui| show(ui, &mut text));
+        assert_eq!(out.copied, None);
+    }
+    assert_eq!(text, "hunter2");
+}

@@ -2,7 +2,7 @@
 //! agent timelines, tool calls and code blocks.
 
 use super::display::spinner_shapes;
-use super::text_input::{byte_at, caret_for_x, caret_visible, edit};
+use super::text_input::{byte_at, caret_for_x, caret_visible, edit, Rules};
 use super::{ButtonStyle, IconButton};
 use crate::anim::SpringKind;
 use crate::color::Color;
@@ -403,7 +403,11 @@ impl<'v> PromptBar<'v> {
 
         // Edit first so this frame already has the new size.
         if ui.has_focus(id) {
-            let result = edit(ui, id, self.text, true);
+            let rules = Rules {
+                multiline: true,
+                ..Rules::default()
+            };
+            let result = edit(ui, id, self.text, rules);
             if result.submitted && !self.busy && !self.text.trim().is_empty() {
                 out.submitted = Some(std::mem::take(self.text).trim().to_string());
                 let state = ui.state(id);

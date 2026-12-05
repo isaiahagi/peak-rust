@@ -33,9 +33,17 @@ pub(super) struct Edited {
     pub submitted: bool,
 }
 
+/// What an input accepts.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Rules {
+    pub multiline: bool,
+    /// The text must never leave the field, as in a password.
+    pub secret: bool,
+}
+
 /// Apply this frame's keyboard input to `text`. The caret and the "everything is
 /// selected" flag are kept in the widget state of `id`.
-pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, multiline: bool) -> Edited {
+pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> Edited {
     let mut out = Edited::default();
     let state = *ui.state(id);
     let mut caret = state.caret.min(text.chars().count());
@@ -61,7 +69,7 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, multiline: bool) 
                 insert(text, &mut caret, &mut all, &s);
                 out.changed = true;
             }
-            Edit::Key(Key::NewLine) if multiline => {
+            Edit::Key(Key::NewLine) if rules.multiline => {
                 insert(text, &mut caret, &mut all, "\n");
                 out.changed = true;
             }
@@ -101,8 +109,8 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, multiline: bool) 
                 all = len > 0;
                 caret = len;
             }
-            Edit::Key(Key::Copy) if all => copied = Some(text.clone()),
-            Edit::Key(Key::Cut) if all => {
+            Edit::Key(Key::Copy) if all && !rules.secret => copied = Some(text.clone()),
+            Edit::Key(Key::Cut) if all && !rules.secret => {
                 copied = Some(std::mem::take(text));
                 caret = 0;
                 all = false;
@@ -203,7 +211,11 @@ impl<'v> TextField<'v> {
         };
 
         if focused {
-            let result = edit(ui, id, self.text, false);
+            let rules = Rules {
+                secret: password,
+                ..Rules::default()
+            };
+            let result = edit(ui, id, self.text, rules);
             response.changed = result.changed;
             response.clicked = result.submitted;
         }
