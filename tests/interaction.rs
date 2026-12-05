@@ -353,3 +353,16 @@ fn a_cancelled_pointer_does_not_click() {
     rt.event(Event::PointerUp);
     assert!(!frame(&mut rt, ui_fn).0.clicked);
 }
+
+#[test]
+fn tabbing_into_a_field_types_at_the_end() {
+    let mut rt = Runtime::default();
+    let mut text = String::from("abc");
+    let field = |ui: &mut Ui<'_>, t: &mut String| TextField::new(t).show(ui);
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Key(Key::Tab));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    rt.event(Event::Text("d".into()));
+    frame(&mut rt, |ui| field(ui, &mut text));
+    assert_eq!(text, "abcd");
+}

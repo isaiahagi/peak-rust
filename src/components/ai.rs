@@ -2,7 +2,7 @@
 //! agent timelines, tool calls and code blocks.
 
 use super::display::spinner_shapes;
-use super::text_input::{byte_at, caret_for_x, caret_visible, edit, Rules};
+use super::text_input::{byte_at, caret_for_x, caret_visible, edit, track_focus, Rules};
 use super::{ButtonStyle, IconButton};
 use crate::anim::SpringKind;
 use crate::color::Color;
@@ -402,6 +402,7 @@ impl<'v> PromptBar<'v> {
         let mut out = PromptResponse::default();
 
         // Edit first so this frame already has the new size.
+        track_focus(ui, id, self.text);
         if ui.has_focus(id) {
             let rules = Rules {
                 multiline: true,

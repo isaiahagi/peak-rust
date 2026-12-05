@@ -143,6 +143,18 @@ pub(super) fn edit(ui: &mut Ui<'_>, id: Id, text: &mut String, rules: Rules) -> 
     out
 }
 
+/// Call once per frame. A field reached with the keyboard starts typing at
+/// the end of its text.
+pub(super) fn track_focus(ui: &mut Ui<'_>, id: Id, text: &str) {
+    let focused = ui.has_focus(id);
+    let keyboard = ui.focus_ring_visible(id);
+    let state = ui.state(id);
+    if focused && state.b == 0.0 && keyboard {
+        state.caret = text.chars().count();
+    }
+    state.b = if focused { 1.0 } else { 0.0 };
+}
+
 /// Whether the blinking caret is in its visible phase.
 pub(super) fn caret_visible(ui: &mut Ui<'_>, id: Id) -> bool {
     ui.request_animation();
@@ -208,6 +220,7 @@ impl<'v> TextField<'v> {
         }
         let focused = ui.has_focus(id);
         response.focused = focused;
+        track_focus(ui, id, self.text);
 
         let left = rect.x + if self.icon.is_some() { 40.0 } else { 14.0 };
         let inner = Rect::new(left, rect.y, rect.right() - 14.0 - left, rect.h);
