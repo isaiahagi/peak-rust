@@ -1,4 +1,4 @@
-# live-ui
+# peak-rust
 
 A lightweight, modern UI component library for Rust.
 
