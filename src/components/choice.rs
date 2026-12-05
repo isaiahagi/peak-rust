@@ -1,12 +1,12 @@
-//! Ways to pick a value: radio buttons and a stepper.
+//! Ways to pick a value: radio buttons, a stepper and tabs.
 
 use std::ops::RangeInclusive;
 
-use super::controls::inert;
+use super::controls::{arrow_select, inert, stretchy_indicator};
 use crate::anim::SpringKind;
 use crate::geom::{vec2, Rect};
 use crate::input::Key;
-use crate::render::{measure, Icon, Weight};
+use crate::render::{ellipsize, measure, Icon, Weight};
 use crate::ui::{Align, Response, Ui};
 
 /// One choice out of a few, listed vertically. Up and down arrows move it.
@@ -175,5 +175,98 @@ impl<'v> Stepper<'v> {
             ui.request_animation();
         }
         out
+    }
+}
+
+/// Plain tabs with an underline that stretches to the selection.
+#[derive(Debug)]
+#[must_use = "call `show` to draw the tabs"]
+pub struct Tabs<'v> {
+    selected: &'v mut usize,
+    tabs: &'v [&'v str],
+}
+
+impl<'v> Tabs<'v> {
+    pub fn new(selected: &'v mut usize, tabs: &'v [&'v str]) -> Tabs<'v> {
+        Tabs { selected, tabs }
+    }
+
+    /// Returns true when the selection changed.
+    #[track_caller]
+    pub fn show(self, ui: &mut Ui<'_>) -> bool {
+        let group = ui.id();
+        let theme = ui.theme().clone();
+        let width = ui.available_width();
+        let rect = ui.allocate(vec2(width, 40.0));
+        ui.fill(
+            Rect::new(rect.x, rect.bottom() - 1.0, rect.w, 1.0),
+            0.0,
+            theme.border,
+        );
+        let n = self.tabs.len();
+        if n == 0 {
+            return false;
+        }
+        *self.selected = (*self.selected).min(n - 1);
+
+        // Natural widths, squeezed evenly when they do not fit.
+        let natural: Vec<f32> = self
+            .tabs
+            .iter()
+            .map(|t| (measure(t, 14.0, Weight::Semibold) + 28.0).ceil())
+            .collect();
+        let squeeze = (rect.w / natural.iter().sum::<f32>()).min(1.0);
+        let mut cells = Vec::with_capacity(n);
+        let mut x = 0.0;
+        for w in natural {
+            cells.push((x, x + w * squeeze));
+            x += w * squeeze;
+        }
+
+        let mut changed = false;
+        let mut items = Vec::with_capacity(n);
+        let mut hovered = vec![false; n];
+        for (i, &(from, to)) in cells.iter().enumerate() {
+            let hit = Rect::new(rect.x + from, rect.y, to - from, rect.h);
+            let item = ui.keyed((group, i), |ui| {
+                let id = ui.id();
+                let item = ui.interact(id, hit);
+                if ui.focus_ring_visible(id) {
+                    ui.stroke(hit.shrink(3.0), 8.0, 2.0, theme.accent);
+                }
+                item
+            });
+            if item.clicked && *self.selected != i {
+                *self.selected = i;
+                changed = true;
+            }
+            hovered[i] = item.hovered;
+            items.push(item.id);
+        }
+        changed |= arrow_select(ui, &items, self.selected);
+
+        let (from, to) = cells[*self.selected];
+        let (l, r) = stretchy_indicator(ui, group, *self.selected, from, to);
+        ui.fill(
+            Rect::new(
+                rect.x + l + 8.0,
+                rect.bottom() - 2.5,
+                (r - l - 16.0).max(4.0),
+                2.5,
+            ),
+            1.25,
+            theme.accent,
+        );
+        for (i, (tab, &(from, to))) in self.tabs.iter().zip(&cells).enumerate() {
+            let cell = Rect::new(rect.x + from, rect.y, to - from, rect.h - 2.0);
+            let ink = if i == *self.selected || hovered[i] {
+                theme.text
+            } else {
+                theme.text_dim
+            };
+            let label = ellipsize(tab, 14.0, Weight::Semibold, cell.w - 8.0);
+            ui.text_in(cell, &label, 14.0, Weight::Semibold, ink, Align::Center);
+        }
+        changed
     }
 }

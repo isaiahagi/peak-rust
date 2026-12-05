@@ -708,3 +708,14 @@ fn keycaps_are_at_least_square() {
     assert_eq!(a.w, 26.0);
     assert!(b.w > a.w);
 }
+
+#[test]
+fn underline_tabs_switch_on_click() {
+    let mut rt = Runtime::default();
+    let mut tab = 0;
+    let tabs = |ui: &mut Ui<'_>, t: &mut usize| Tabs::new(t, &["One", "Two"]).show(ui);
+    frame(&mut rt, |ui| tabs(ui, &mut tab));
+    tap(&mut rt, vec2(24.0 + 80.0, 44.0));
+    assert!(frame(&mut rt, |ui| tabs(ui, &mut tab)).0);
+    assert_eq!(tab, 1);
+}
